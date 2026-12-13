@@ -55,9 +55,17 @@ import {
   SmartHomeState,
   SmartSceneId,
 } from "@/lib/smarthome";
+import {
+  ExploreHelpButton,
+  ExploreHint,
+  MiniFloorPlan,
+  useExploreHint,
+} from "@/components/ExploreUI";
 
 export interface SpatialHUDProps {
   activeView: ViewId;
+  /** Room the visitor has walked into (explore mode), if any. */
+  exploreZone?: RoomId | null;
   focusedDevice: PropActionId | null;
   onSelectView: (view: ViewId) => void;
   onExitDeviceFocus: () => void;
@@ -86,6 +94,7 @@ export interface SpatialHUDProps {
 
 export default function SpatialHUD({
   activeView,
+  exploreZone = null,
   focusedDevice,
   onSelectView,
   onExitDeviceFocus,
@@ -187,7 +196,12 @@ export default function SpatialHUD({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [focusedDevice, home.mood, onExitDeviceFocus, onResetCamera, onSelectMood, onSelectView]);
 
-  const currentRoom = ROOM_MAP[activeView];
+  const hint = useExploreHint();
+  // The HUD follows the room you walked into, not only the last tab clicked
+  const displayView: ViewId =
+    activeView !== "overview" && exploreZone ? exploreZone : activeView;
+  const currentRoom = ROOM_MAP[displayView];
+  const exploreUiVisible = activeView !== "overview" && !focusedDevice;
   const focusedDeviceData = focusedDevice
     ? getDeviceCardData(focusedDevice, home)
     : null;
@@ -705,6 +719,8 @@ export default function SpatialHUD({
             )}
           </div>
 
+          <ExploreHelpButton onClick={hint.show} />
+
           {/* Recenter Camera */}
           <button
             type="button"
@@ -832,7 +848,7 @@ export default function SpatialHUD({
             aria-label="Loft rooms"
           >
             {ROOMS.map((room) => {
-              const active = room.id === activeView;
+              const active = room.id === displayView;
               return (
                 <button
                   key={room.id}
@@ -894,9 +910,26 @@ export default function SpatialHUD({
         <div className="pointer-events-none absolute right-0 bottom-1 hidden text-[11px] text-white/45 2xl:block">
           {focusedDevice
             ? "Click device to toggle · Drag to orbit · Click background or Esc to exit"
-            : "Drag to orbit · Click device to zoom in · 1–5 views · H zen"}
+            : activeView === "overview"
+              ? "Drag to orbit · Click a room pin to enter"
+              : "Scroll to walk · Drag to look · Click floor to go · WASD · 1–5 rooms"}
         </div>
       </footer>
+
+      {/* Explore navigation: mini floor plan (bottom-left) + first-visit tips */}
+      {exploreUiVisible && (
+        <div className="pointer-events-none fixed bottom-[6.5rem] left-4 z-20 sm:left-6 2xl:bottom-6">
+          <MiniFloorPlan
+            activeRoom={displayView === "overview" ? null : (displayView as RoomId)}
+            onSelectView={onSelectView}
+          />
+        </div>
+      )}
+      {exploreUiVisible && hint.open && (
+        <div className="pointer-events-none fixed bottom-[6.5rem] left-1/2 z-30 w-[min(92vw,640px)] -translate-x-1/2 sm:bottom-24">
+          <ExploreHint onDismiss={hint.dismiss} />
+        </div>
+      )}
     </div>
   );
 }

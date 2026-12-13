@@ -7,8 +7,8 @@ import {
   Environment,
   Html,
   Lightformer,
-  OrbitControls,
   useGLTF,
+  Bvh,
   useProgress,
   useTexture,
 } from "@react-three/drei";
@@ -20,7 +20,6 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
   DOLLHOUSE_PINS,
   MOOD_MAP,
@@ -45,6 +44,15 @@ import {
 } from "@/lib/smarthome";
 import SmartCatFeeder from "@/components/SmartCatFeeder";
 import SmartSecurityCameras from "@/components/SmartSecurityCameras";
+import ExploreCameraRig from "@/components/ExploreCameraRig";
+import {
+  STAIR_MARKER_BOTTOM,
+  STAIR_MARKER_TOP,
+  explorePose,
+  floorCursor,
+  notifyExploreInteraction,
+  sendExploreCommand,
+} from "@/lib/explore";
 
 const MODEL_PATH = "/models/FocusRoom_Clean.glb";
 const DRACO_PATH = "/draco/";
@@ -236,6 +244,19 @@ const LOFT_PBR_TUNING: Array<{
 
 // Original glTF floor material → physical replacement (survives effect re-runs).
 const floorMatCache = new WeakMap<THREE.Material, THREE.MeshPhysicalMaterial>();
+
+const _walkNormal = new THREE.Vector3();
+/** Up-facing surface inside the loft that the explore walker can stand on. */
+function isWalkableHit(
+  object: THREE.Object3D,
+  point: THREE.Vector3,
+  face?: THREE.Face | null
+) {
+  if (!explorePose.active || !face) return false;
+  if (point.y > 3.2) return false;
+  _walkNormal.copy(face.normal).transformDirection(object.matrixWorld);
+  return _walkNormal.y > 0.86;
+}
 
 function getLampZoneForMesh(
   name: string
@@ -536,6 +557,8 @@ function LoftModel({
       onPointerMove={(e: {
         stopPropagation: () => void;
         object: THREE.Object3D;
+        point: THREE.Vector3;
+        face?: THREE.Face | null;
         intersections?: Array<{ object: THREE.Object3D }>;
       }) => {
         // Never steal hover from procedural smart devices positioned in front of loft walls/furniture
@@ -544,30 +567,47 @@ function LoftModel({
           e.intersections.length > 0 &&
           e.intersections[0].object !== e.object
         ) {
+          floorCursor.visible = false;
           return;
         }
         const info = matchInteractiveProp(e.object.name);
         if (info) {
           e.stopPropagation();
+          floorCursor.visible = false;
           onPropHover(info);
           if (typeof document !== "undefined") {
             document.body.style.cursor = "pointer";
           }
         } else {
           onPropHover(null);
+          // Explore mode: show the "walk here" ring on walkable surfaces
+          floorCursor.visible = isWalkableHit(e.object, e.point, e.face);
+          if (floorCursor.visible) {
+            floorCursor.x = e.point.x;
+            floorCursor.y = e.point.y;
+            floorCursor.z = e.point.z;
+          }
           if (typeof document !== "undefined") {
             document.body.style.cursor = "auto";
           }
         }
       }}
       onPointerOut={() => {
+        floorCursor.visible = false;
         onPropHover(null);
         if (typeof document !== "undefined") {
           document.body.style.cursor = "auto";
         }
       }}
-      onClick={(e: { stopPropagation: () => void; delta: number; object: THREE.Object3D }) => {
-        // Ignore orbit drags (only fire on crisp clicks)
+      onClick={(e: {
+        stopPropagation: () => void;
+        delta: number;
+        object: THREE.Object3D;
+        point: THREE.Vector3;
+        face?: THREE.Face | null;
+        intersections?: Array<{ object: THREE.Object3D }>;
+      }) => {
+        // Ignore orbit / look drags (only fire on crisp clicks)
         if (e.delta > 5) return;
         const info = matchInteractiveProp(e.object.name);
         if (info) {
@@ -576,171 +616,127 @@ function LoftModel({
         } else if (focusedDevice) {
           e.stopPropagation();
           onExitDeviceFocus();
+        } else if (
+          (!e.intersections || e.intersections[0]?.object === e.object) &&
+          isWalkableHit(e.object, e.point, e.face)
+        ) {
+          // Click-to-go: glide to the clicked spot (stairs routed automatically)
+          e.stopPropagation();
+          floorCursor.visible = false;
+          notifyExploreInteraction();
+          sendExploreCommand({
+            type: "walkTo",
+            x: e.point.x,
+            y: e.point.y,
+            z: e.point.z,
+          });
         }
       }}
     />
   );
 }
 
-interface CameraRigProps {
-  activeView: ViewId;
-  focusedDevice: PropActionId | null;
-  resetCounter: number;
-  idleDrift: boolean;
+/** Soft ring under the mouse on walkable floor (explore mode click-to-go). */
+function FloorCursor() {
+  const groupRef = useRef<THREE.Group>(null);
+  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+  const opacity = useRef(0);
+  useFrame((state, delta) => {
+    const g = groupRef.current;
+    const m = matRef.current;
+    if (!g || !m) return;
+    const show = floorCursor.visible && explorePose.active;
+    opacity.current = THREE.MathUtils.lerp(
+      opacity.current,
+      show ? 0.85 : 0,
+      1 - Math.exp(-14 * Math.min(delta, 0.05))
+    );
+    m.opacity = opacity.current;
+    g.visible = opacity.current > 0.02;
+    if (show) g.position.set(floorCursor.x, floorCursor.y + 0.012, floorCursor.z);
+    const pulse = 1 + Math.sin(state.clock.elapsedTime * 3.2) * 0.05;
+    g.scale.setScalar(pulse);
+  });
+  return (
+    <group ref={groupRef} visible={false} userData={{ noCollide: true }}>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        raycast={() => null}
+        userData={{ noCollide: true }}
+        renderOrder={5}
+      >
+        <ringGeometry args={[0.16, 0.2, 48]} />
+        <meshBasicMaterial
+          ref={matRef}
+          color="#ffe2c4"
+          transparent
+          opacity={0}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        raycast={() => null}
+        userData={{ noCollide: true }}
+        renderOrder={5}
+      >
+        <circleGeometry args={[0.035, 24]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.7} depthWrite={false} />
+      </mesh>
+    </group>
+  );
 }
 
-function CameraRig({
-  activeView,
-  focusedDevice,
-  resetCounter,
-  idleDrift,
-}: CameraRigProps) {
-  const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const { camera } = useThree();
-  const isTransitioning = useRef(true);
-  const userInteracting = useRef(false);
-  const desiredPos = useRef(new THREE.Vector3(...ROOM_MAP[activeView].position));
-  const desiredTarget = useRef(new THREE.Vector3(...ROOM_MAP[activeView].target));
-  const desiredFov = useRef(ROOM_MAP[activeView].fov);
-  const driftAnchor = useRef(new THREE.Vector3(...ROOM_MAP[activeView].position));
-  const driftClock = useRef(0);
-  const reducedMotion = useRef(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      reducedMotion.current = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-    }
-  }, []);
-
-  useEffect(() => {
-    const focusCam = focusedDevice ? DEVICE_FOCUS_PRESETS[focusedDevice] : null;
-    const preset = ROOM_MAP[activeView];
-
-    if (focusCam) {
-      desiredPos.current.set(...focusCam.position);
-      desiredTarget.current.set(...focusCam.target);
-      desiredFov.current = focusCam.fov;
-      driftAnchor.current.set(...focusCam.position);
-    } else {
-      desiredPos.current.set(...preset.position);
-      desiredTarget.current.set(...preset.target);
-      desiredFov.current = preset.fov;
-      driftAnchor.current.set(...preset.position);
-    }
-    driftClock.current = 0;
-
-    if (reducedMotion.current && controlsRef.current) {
-      camera.position.copy(desiredPos.current);
-      controlsRef.current.target.copy(desiredTarget.current);
-      if (camera instanceof THREE.PerspectiveCamera) {
-        camera.fov = desiredFov.current;
-        camera.updateProjectionMatrix();
+/** Floating "Go upstairs / downstairs" buttons at the two ends of the stairs. */
+function StairMarkers() {
+  const [state, setState] = useState<"none" | "up" | "down">("none");
+  const stateRef = useRef(state);
+  useFrame(() => {
+    let next: "none" | "up" | "down" = "none";
+    if (explorePose.active) {
+      if (explorePose.level === "ground") {
+        const d = Math.hypot(
+          explorePose.x - STAIR_MARKER_BOTTOM[0],
+          explorePose.z - STAIR_MARKER_BOTTOM[2]
+        );
+        if (d < 6.5 && d > 0.6) next = "up";
+      } else {
+        const d = Math.hypot(
+          explorePose.x - STAIR_MARKER_TOP[0],
+          explorePose.z - STAIR_MARKER_TOP[2]
+        );
+        if (d < 7 && d > 0.6) next = "down";
       }
-      controlsRef.current.update();
-      isTransitioning.current = false;
-    } else {
-      isTransitioning.current = true;
     }
-  }, [activeView, focusedDevice, resetCounter, camera]);
-
-  useFrame((_, delta) => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-    const isOverview = activeView === "overview" && !focusedDevice;
-
-    if (isTransitioning.current) {
-      const speed = focusedDevice ? 5.2 : 4.2;
-      const alpha = 1 - Math.exp(-speed * Math.min(delta, 0.05));
-      camera.position.lerp(desiredPos.current, alpha);
-      controls.target.lerp(desiredTarget.current, alpha);
-
-      let fovSettled = true;
-      if (camera instanceof THREE.PerspectiveCamera) {
-        if (Math.abs(camera.fov - desiredFov.current) > 0.05) {
-          camera.fov = THREE.MathUtils.lerp(camera.fov, desiredFov.current, alpha);
-          camera.updateProjectionMatrix();
-          fovSettled = false;
-        } else if (camera.fov !== desiredFov.current) {
-          camera.fov = desiredFov.current;
-          camera.updateProjectionMatrix();
-        }
-      }
-
-      if (
-        fovSettled &&
-        camera.position.distanceTo(desiredPos.current) < 0.018 &&
-        controls.target.distanceTo(desiredTarget.current) < 0.018
-      ) {
-        camera.position.copy(desiredPos.current);
-        controls.target.copy(desiredTarget.current);
-        driftAnchor.current.copy(camera.position);
-        driftClock.current = 0;
-        isTransitioning.current = false;
-      }
-    } else if (
-      idleDrift &&
-      !focusedDevice &&
-      !userInteracting.current &&
-      !reducedMotion.current
-    ) {
-      // Ultra-gentle sinusoidal breathing drift (auto-pauses on user drag or device close-up)
-      driftClock.current += Math.min(delta, 0.05);
-      const swayX = Math.sin(driftClock.current * 0.34) * (isOverview ? 0.35 : 0.075);
-      const swayY = Math.sin(driftClock.current * 0.22) * (isOverview ? 0.14 : 0.025);
-      camera.position.x = THREE.MathUtils.lerp(
-        camera.position.x,
-        driftAnchor.current.x + swayX,
-        0.04
-      );
-      camera.position.y = THREE.MathUtils.lerp(
-        camera.position.y,
-        driftAnchor.current.y + swayY,
-        0.04
-      );
+    if (next !== stateRef.current) {
+      stateRef.current = next;
+      setState(next);
     }
-
-    if (!isOverview && !isTransitioning.current) {
-      // Softly keep interior camera inside the loft volume while allowing wall-mounted device targets
-      controls.target.x = THREE.MathUtils.clamp(controls.target.x, -4.62, 4.62);
-      controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.1, 4.95);
-      controls.target.z = THREE.MathUtils.clamp(controls.target.z, -4.45, 4.55);
-
-      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -4.48, 4.48);
-      camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.35, 5.4);
-      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -4.28, 4.35);
-    }
-
-    controls.update();
   });
-
-  const preset = ROOM_MAP[activeView];
-  const isOverview = activeView === "overview" && !focusedDevice;
-
+  // Keep the Html root mounted (unmounting drei Html mid-frame makes React warn)
+  const up = state !== "down";
   return (
-    <OrbitControls
-      ref={controlsRef}
-      makeDefault
-      enableDamping
-      dampingFactor={0.075}
-      rotateSpeed={focusedDevice ? 0.52 : 0.62}
-      zoomSpeed={0.75}
-      panSpeed={0.55}
-      minDistance={focusedDevice ? 0.36 : preset.minDistance}
-      maxDistance={focusedDevice ? 3.8 : preset.maxDistance}
-      minPolarAngle={isOverview ? 0.18 : 0.22}
-      maxPolarAngle={isOverview ? Math.PI * 0.46 : Math.PI * 0.62}
-      onStart={() => {
-        isTransitioning.current = false;
-        userInteracting.current = true;
-      }}
-      onEnd={() => {
-        userInteracting.current = false;
-        driftAnchor.current.copy(camera.position);
-        driftClock.current = 0;
-      }}
-    />
+    <Html
+      position={up ? STAIR_MARKER_BOTTOM : STAIR_MARKER_TOP}
+      center
+      zIndexRange={[14, 0]}
+      style={{ display: state === "none" ? "none" : undefined }}
+    >
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          notifyExploreInteraction();
+          sendExploreCommand({ type: "stairs", dir: up ? "up" : "down" });
+        }}
+        className="spatial-matte spatial-pill-btn flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold text-white/90 shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:bg-white/15 hover:text-white"
+        aria-label={up ? "Walk upstairs to the mezzanine" : "Walk downstairs"}
+      >
+        <span aria-hidden="true">{up ? "↑" : "↓"}</span>
+        {up ? "Go upstairs" : "Go downstairs"}
+      </button>
+    </Html>
   );
 }
 
@@ -4714,6 +4710,7 @@ export interface LoftSceneProps {
   ) => void;
   onPropAction: (action: PropActionId) => void;
   onExitDeviceFocus: () => void;
+  onZoneChange?: (zone: RoomId | null) => void;
 }
 
 export default function LoftScene({
@@ -4729,6 +4726,7 @@ export default function LoftScene({
   onPropHover,
   onPropAction,
   onExitDeviceFocus,
+  onZoneChange,
 }: LoftSceneProps) {
   const initialRoom = ROOM_MAP[activeView];
   const isOverview = activeView === "overview";
@@ -4769,6 +4767,8 @@ export default function LoftScene({
         />
         <Suspense fallback={null}>
           <ExteriorSkyDome mood={home.mood} />
+          {/* BVH: fast hover + walk collision ray-casts against the loft */}
+          <Bvh firstHitOnly>
           <LoftModel
             mood={home.mood}
             quality={quality}
@@ -4780,6 +4780,7 @@ export default function LoftScene({
             onPropAction={onPropAction}
             onExitDeviceFocus={onExitDeviceFocus}
           />
+          </Bvh>
           <LoftTVDisplay
             home={home}
             telemetry={telemetry}
@@ -4861,6 +4862,8 @@ export default function LoftScene({
             onPropAction={onPropAction}
           />
           <LiveWallClock />
+          <FloorCursor />
+          <StairMarkers />
           {!isOverview && (
             <SmartDeviceBeacons
               activeView={activeView}
@@ -4875,11 +4878,12 @@ export default function LoftScene({
             <DollhousePins telemetry={telemetry} onSelectRoom={onSelectRoom} />
           )}
         </Suspense>
-        <CameraRig
+        <ExploreCameraRig
           activeView={activeView}
           focusedDevice={focusedDevice}
           resetCounter={resetCounter}
           idleDrift={idleDrift}
+          onZoneChange={onZoneChange}
         />
         <AtmosphereEffects mood={home.mood} quality={quality} />
       </Canvas>
