@@ -40,7 +40,16 @@ const RUN_MULT = 1.8;
 const MAX_SPEED = 3.2;
 const ROUTE_SPEED = 1.9;
 const WHEEL_IMPULSE = 0.0115;
-const BODY_RADIUS = 0.28;
+const BODY_RADIUS = 0.24;
+/**
+ * Furniture whose top is lower than this above its floor does not block
+ * walking: the eye (1.62 m) passes over it, so drifting past a chair or the
+ * coffee table looks natural. Taller things (fridge, shelves, lockers, TV)
+ * and the building itself stay solid.
+ */
+const PASSABLE_MAX_HEIGHT = 1.2;
+/** Clearance kept around furniture when a click-to-go spot lands on it. */
+const STOP_CLEARANCE = 0.22;
 const MAX_STEP_UP = 0.3;
 const MAX_STEP_DOWN = 0.45;
 /** Horizontal collision rays, metres above the walked surface. */
@@ -57,9 +66,28 @@ interface Collider {
   dynamic: boolean;
 }
 
-function collectColliders(scene: THREE.Scene): Collider[] {
+/**
+ * Building shell and fixed fittings: always solid, whatever their height
+ * (railings, stairs, shower, kitchen cabinets along the walls).
+ */
+const ALWAYS_SOLID =
+  /Loft_A_(Walls|Floor|LoftA|Beams|Ceiling|BldgPartDoor|BldgPartWalkInShower|Kitchen[A-D])/;
+
+function isAlwaysSolid(mesh: THREE.Object3D) {
+  for (let p: THREE.Object3D | null = mesh; p; p = p.parent) {
+    if (ALWAYS_SOLID.test(p.name)) return true;
+    if (p.name === "BathroomDoorHingePivot") return true;
+  }
+  return false;
+}
+
+function collectColliders(scene: THREE.Scene): {
+  solid: Collider[];
+  passable: THREE.Box3[];
+} {
   scene.updateMatrixWorld(true);
   const out: Collider[] = [];
+  const passable: THREE.Box3[] = [];
   const size = new THREE.Vector3();
   scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -74,9 +102,18 @@ function collectColliders(scene: THREE.Scene): Collider[] {
     box.getSize(size);
     // Skip the exterior sky dome and anything else that wraps the whole loft
     if (Math.max(size.x, size.y, size.z) > 14) return;
+    if (!isAlwaysSolid(mesh)) {
+      // Height above the floor it stands on (ground or mezzanine deck)
+      const floor = box.min.y >= 2.85 ? 2.98 : 0;
+      if (box.max.y - floor < PASSABLE_MAX_HEIGHT) {
+        // Rugs and flat clutter don't matter for click-to-go stops
+        if (box.max.y - floor > 0.12 && size.x < 4 && size.z < 4) passable.push(box);
+        return;
+      }
+    }
     out.push({ mesh, box, dynamic });
   });
-  return out;
+  return { solid: out, passable };
 }
 
 /** Loft shell pieces you can stand on (floor, stairs, landing, deck). */
@@ -138,6 +175,7 @@ export default function ExploreCameraRig({
   const route = useRef<Array<{ x: number; z: number }>>([]);
   const routeStall = useRef(0);
   const colliders = useRef<Collider[]>([]);
+  const passableBoxes = useRef<THREE.Box3[]>([]);
   const idleTime = useRef(0);
   const swayClock = useRef(0);
   const savedPose = useRef<{ pos: THREE.Vector3; dir: THREE.Vector3 } | null>(null);
@@ -248,6 +286,45 @@ export default function ExploreCameraRig({
     wheelVel.current = 0;
   };
 
+  /**
+   * Click-to-go never parks you inside furniture: if the spot is on or right
+   * next to a piece, slide it to the nearest edge of that piece instead.
+   */
+  const clearStopSpot = (x: number, z: number, level: ExploreLevel) => {
+    let px = x;
+    let pz = z;
+    const upper = level === "upper";
+    for (let iter = 0; iter < 4; iter++) {
+      let moved = false;
+      for (const b of passableBoxes.current) {
+        if ((b.min.y >= 2.85) !== upper) continue;
+        const minX = b.min.x - STOP_CLEARANCE;
+        const maxX = b.max.x + STOP_CLEARANCE;
+        const minZ = b.min.z - STOP_CLEARANCE;
+        const maxZ = b.max.z + STOP_CLEARANCE;
+        if (px <= minX || px >= maxX || pz <= minZ || pz >= maxZ) continue;
+        // Push out through the closest side
+        const options: Array<[number, number, number]> = [
+          [px - minX, minX - 0.01, pz],
+          [maxX - px, maxX + 0.01, pz],
+          [pz - minZ, px, minZ - 0.01],
+          [maxZ - pz, px, maxZ + 0.01],
+        ];
+        options.sort((a, b2) => a[0] - b2[0]);
+        const pick =
+          options.find(
+            ([, ox, oz]) =>
+              ox > POS_MIN.x && ox < POS_MAX.x && oz > POS_MIN.z && oz < POS_MAX.z
+          ) ?? options[0];
+        px = pick[1];
+        pz = pick[2];
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return { x: px, z: pz };
+  };
+
   // ── explore enter / exit ──────────────────────────────────────────────────
   const stopExplore = () => {
     exploring.current = false;
@@ -263,7 +340,9 @@ export default function ExploreCameraRig({
     yaw.current = Math.atan2(-dir.x, -dir.z);
     pitch.current = THREE.MathUtils.clamp(Math.asin(dir.y), -PITCH_LIMIT, PITCH_LIMIT);
     pos.current.copy(camera.position);
-    colliders.current = collectColliders(scene);
+    const collected = collectColliders(scene);
+    colliders.current = collected.solid;
+    passableBoxes.current = collected.passable;
     const f = probeFloor(pos.current.x, pos.current.z, pos.current.y - 0.3);
     floorY.current = f ?? Math.max(0, pos.current.y - EYE_HEIGHT);
     camera.rotation.order = "YXZ";
@@ -490,13 +569,14 @@ export default function ExploreCameraRig({
         if (!exploring.current) return;
         idleTime.current = 0;
         if (cmd.type === "walkTo") {
-          setRoute({ x: cmd.x, z: cmd.z }, levelForFloor(cmd.y));
+          const lvl = levelForFloor(cmd.y);
+          setRoute(clearStopSpot(cmd.x, cmd.z, lvl), lvl);
         } else if (cmd.type === "walkToPlan") {
           const lvl: ExploreLevel =
             currentLevel() === "upper" && onDeckFootprint(cmd.x, cmd.z)
               ? "upper"
               : "ground";
-          setRoute({ x: cmd.x, z: cmd.z }, lvl);
+          setRoute(clearStopSpot(cmd.x, cmd.z, lvl), lvl);
         } else if (cmd.type === "stairs") {
           const target = cmd.dir === "up" ? "upper" : "ground";
           if (currentLevel() === target) return;
