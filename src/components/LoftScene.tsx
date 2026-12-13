@@ -8,6 +8,7 @@ import {
   Html,
   Lightformer,
   useGLTF,
+  Bvh,
   useProgress,
   useTexture,
 } from "@react-three/drei";
@@ -4755,6 +4756,8 @@ export default function LoftScene({
         />
         <Suspense fallback={null}>
           <ExteriorSkyDome mood={home.mood} />
+          {/* BVH: fast hover + walk collision ray-casts against the loft */}
+          <Bvh firstHitOnly>
           <LoftModel
             mood={home.mood}
             quality={quality}
@@ -4766,6 +4769,7 @@ export default function LoftScene({
             onPropAction={onPropAction}
             onExitDeviceFocus={onExitDeviceFocus}
           />
+          </Bvh>
           <LoftTVDisplay
             home={home}
             telemetry={telemetry}

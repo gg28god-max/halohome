@@ -13,6 +13,7 @@ import {
   STAIR_ROUTE_DOWN,
   STAIR_ROUTE_UP,
   explorePose,
+  floorCursor,
   levelForFloor,
   notifyExploreInteraction,
   onExploreCommand,
@@ -48,6 +49,12 @@ const BODY_RADIUS = 0.24;
  * and the building itself stay solid.
  */
 const PASSABLE_MAX_HEIGHT = 1.2;
+/** Objects whose underside is this far above the floor are "hanging". */
+const HANGING_MIN_GAP = 0.5;
+/** Detour angles tried when something is straight ahead (radians). */
+const STEER_ANGLES = [0.44, 0.87, 1.31];
+/** How fast the view catches up with the mouse while dragging (1/s). */
+const LOOK_SMOOTHING = 24;
 /** Clearance kept around furniture when a click-to-go spot lands on it. */
 const STOP_CLEARANCE = 0.22;
 const MAX_STEP_UP = 0.3;
@@ -71,7 +78,7 @@ interface Collider {
  * (railings, stairs, shower, kitchen cabinets along the walls).
  */
 const ALWAYS_SOLID =
-  /Loft_A_(Walls|Floor|LoftA|Beams|Ceiling|BldgPartDoor|BldgPartWalkInShower|Kitchen[A-D])/;
+  /Loft_A_(Walls|Floor|LoftA|Beams|Ceiling|BldgPartDoor|BldgPartWalkInShower|Kitchen[CD])/;
 
 function isAlwaysSolid(mesh: THREE.Object3D) {
   for (let p: THREE.Object3D | null = mesh; p; p = p.parent) {
@@ -105,6 +112,9 @@ function collectColliders(scene: THREE.Scene): {
     if (!isAlwaysSolid(mesh)) {
       // Height above the floor it stands on (ground or mezzanine deck)
       const floor = box.min.y >= 2.85 ? 2.98 : 0;
+      // Hanging / wall-mounted pieces (shelves, pendant lights, TV, art)
+      // never block: only things standing on the floor do.
+      if (box.min.y - floor > HANGING_MIN_GAP) return;
       if (box.max.y - floor < PASSABLE_MAX_HEIGHT) {
         // Rugs and flat clutter don't matter for click-to-go stops
         if (box.max.y - floor > 0.12 && size.x < 4 && size.z < 4) passable.push(box);
@@ -152,6 +162,7 @@ export default function ExploreCameraRig({
 }: ExploreCameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera, gl, scene } = useThree();
+  const getState = useThree((st) => st.get);
 
   // ── fly / orbit state ─────────────────────────────────────────────────────
   const isTransitioning = useRef(true);
@@ -175,6 +186,9 @@ export default function ExploreCameraRig({
   const route = useRef<Array<{ x: number; z: number }>>([]);
   const routeStall = useRef(0);
   const colliders = useRef<Collider[]>([]);
+  const steerSide = useRef(1);
+  const lookYaw = useRef(0);
+  const lookPitch = useRef(0);
   const passableBoxes = useRef<THREE.Box3[]>([]);
   const idleTime = useRef(0);
   const swayClock = useRef(0);
@@ -189,7 +203,7 @@ export default function ExploreCameraRig({
   onZoneChangeRef.current = onZoneChange;
 
   const scratch = useRef({
-    raycaster: new THREE.Raycaster(),
+    raycaster: Object.assign(new THREE.Raycaster(), { firstHitOnly: true }),
     segBox: new THREE.Box3(),
     end: new THREE.Vector3(),
     origin: new THREE.Vector3(),
@@ -254,8 +268,27 @@ export default function ExploreCameraRig({
   };
 
   /** Move with wall sliding: full step, else each axis on its own. */
-  const moveWithSlide = (dx: number, dz: number) =>
-    tryMove(dx, dz) || tryMove(dx, 0) || tryMove(0, dz);
+  /**
+   * Move, gliding around obstacles: straight ahead first, then angled
+   * detours (preferring the side that worked last), then wall sliding.
+   */
+  const moveWithSlide = (dx: number, dz: number) => {
+    if (tryMove(dx, dz)) return true;
+    for (const a of STEER_ANGLES) {
+      for (const side of [steerSide.current, -steerSide.current]) {
+        const ang = a * side;
+        const c = Math.cos(ang);
+        const s2 = Math.sin(ang);
+        // Shorter step on sharper detours so it feels like easing round
+        const k = Math.cos(a) * 0.9 + 0.1;
+        if (tryMove((dx * c - dz * s2) * k, (dx * s2 + dz * c) * k)) {
+          steerSide.current = side;
+          return true;
+        }
+      }
+    }
+    return tryMove(dx, 0) || tryMove(0, dz);
+  };
 
   const currentLevel = (): ExploreLevel => levelForFloor(floorY.current);
 
@@ -339,6 +372,8 @@ export default function ExploreCameraRig({
     const dir = camera.getWorldDirection(scratch.current.tmp);
     yaw.current = Math.atan2(-dir.x, -dir.z);
     pitch.current = THREE.MathUtils.clamp(Math.asin(dir.y), -PITCH_LIMIT, PITCH_LIMIT);
+    lookYaw.current = yaw.current;
+    lookPitch.current = pitch.current;
     pos.current.copy(camera.position);
     const collected = collectColliders(scene);
     colliders.current = collected.solid;
@@ -482,13 +517,17 @@ export default function ExploreCameraRig({
       if (!drag.moved) {
         drag.moved = true;
         document.body.style.cursor = "grabbing";
+        // Skip 3D hover ray-casting while looking around: it is the costly
+        // part of every mouse move and nothing can be hovered mid-drag anyway.
+        getState().setEvents({ enabled: false });
+        floorCursor.visible = false;
         notifyExploreInteraction();
       }
       const sens = drag.touch ? TOUCH_LOOK_SENS : LOOK_SENS;
       // "Grab the room" feel (like street-view tours)
-      yaw.current += dx * sens;
-      pitch.current = THREE.MathUtils.clamp(
-        pitch.current + dy * sens,
+      lookYaw.current += dx * sens;
+      lookPitch.current = THREE.MathUtils.clamp(
+        lookPitch.current + dy * sens,
         -PITCH_LIMIT,
         PITCH_LIMIT
       );
@@ -500,7 +539,10 @@ export default function ExploreCameraRig({
     const onPointerUp = (e: PointerEvent) => {
       pointers.delete(e.pointerId);
       if (drag && drag.id === e.pointerId) {
-        if (drag.moved) document.body.style.cursor = "auto";
+        if (drag.moved) {
+          document.body.style.cursor = "auto";
+          getState().setEvents({ enabled: true });
+        }
         drag = null;
       }
     };
@@ -560,7 +602,7 @@ export default function ExploreCameraRig({
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, [gl]);
+  }, [gl, getState]);
 
   // ── commands from UI (floor clicks, floor plan, stair markers) ────────────
   useEffect(
@@ -669,7 +711,16 @@ export default function ExploreCameraRig({
     if (k.has("arrowright")) turn -= 1;
     const keySpeed = WALK_SPEED * (k.has("shift") ? RUN_MULT : 1);
 
-    yaw.current += turn * 1.7 * dt;
+    // Ease the view toward the drag target: smooth even when mouse events
+    // arrive unevenly, but still tight enough to feel direct.
+    const look = 1 - Math.exp(-LOOK_SMOOTHING * dt);
+    yaw.current = lerpAngle(yaw.current, lookYaw.current, look);
+    pitch.current = THREE.MathUtils.lerp(pitch.current, lookPitch.current, look);
+
+    if (turn !== 0) {
+      yaw.current += turn * 1.7 * dt;
+      lookYaw.current += turn * 1.7 * dt;
+    }
 
     wheelVel.current *= Math.exp(-3.6 * dt);
     if (Math.abs(wheelVel.current) < 0.03) wheelVel.current = 0;
@@ -703,6 +754,8 @@ export default function ExploreCameraRig({
         const t = 1 - Math.exp(-3.4 * dt);
         yaw.current = lerpAngle(yaw.current, Math.atan2(-tx, -tz), t);
         pitch.current = THREE.MathUtils.lerp(pitch.current, -0.08, t * 0.6);
+        lookYaw.current = yaw.current;
+        lookPitch.current = pitch.current;
       }
       idleTime.current = 0;
     }
