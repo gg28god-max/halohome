@@ -239,11 +239,11 @@ export default function SmartSecurityCameras({
 }) {
   return (
     <group>
-      {/* 1. Living Studio Steel Pillar Camera (Photo 1: under wooden mezzanine soffit y=3.0, beside pull-up bar & brick wall) */}
+      {/* 1. Living Studio Steel Pillar Camera (cleanly below the y=2.666 wooden mezzanine soffit, above PullUpBar) */}
       <HaloCamUnit
         action="cam_living"
         label="Halo Cam Pro · Living Studio"
-        position={[-4.48, 2.74, 1.5]}
+        position={[-4.48, 2.46, 1.5]}
         mountRotation={[0, Math.PI, 0]}
         baseYaw={-0.38}
         basePitch={0.28}
@@ -269,13 +269,13 @@ export default function SmartSecurityCameras({
         onPropAction={onPropAction}
       />
 
-      {/* 3. Center-Stair Bolted Steel Pillar Camera (Photo 3: right beneath the bolted beam splice overlooking Kitchen & Entry) */}
+      {/* 3. Kitchen NW Bolted Steel Pillar Camera (right beneath the y=2.618 bolted splice beside KitchenA glass shelf) */}
       <HaloCamUnit
         action="cam_kitchen"
         label="Halo Cam Pro · Kitchen & Loft"
-        position={[1.417, 2.48, 1.66]}
-        mountRotation={[0, Math.PI / 2, 0]}
-        baseYaw={0.28}
+        position={[1.25, 2.46, -1.172]}
+        mountRotation={[0, 0, 0]}
+        baseYaw={0.26}
         basePitch={0.28}
         sweepPhase={4.2}
         armed={camKitchen}

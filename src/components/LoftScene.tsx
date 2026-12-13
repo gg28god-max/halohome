@@ -4385,9 +4385,9 @@ const DEVICE_ANCHORS: Record<PropActionId, [number, number, number]> = {
   range_hood: [3.24, 1.66, -3.86],
   smart_stove: [3.29, 0.89, -3.70],
   cat_feeder: [1.72, 0.34, -1.24],
-  cam_living: [-4.45, 2.74, 1.40],
+  cam_living: [-4.44, 2.46, 1.38],
   cam_entry: [0.62, 2.76, 4.50],
-  cam_kitchen: [1.52, 2.48, 1.66],
+  cam_kitchen: [1.25, 2.46, -1.06],
 };
 
 const ALL_SMART_DEVICES: PropActionId[] = [

@@ -143,8 +143,8 @@ export const DEVICE_FOCUS_PRESETS: Record<PropActionId, DeviceFocusCamera> = {
     fov: 42,
   },
   cam_living: {
-    position: [-3.58, 2.52, 0.65],
-    target: [-4.45, 2.74, 1.46],
+    position: [-3.58, 2.34, 0.58],
+    target: [-4.44, 2.46, 1.45],
     fov: 42,
   },
   cam_entry: {
@@ -153,8 +153,8 @@ export const DEVICE_FOCUS_PRESETS: Record<PropActionId, DeviceFocusCamera> = {
     fov: 42,
   },
   cam_kitchen: {
-    position: [2.25, 2.34, 1.25],
-    target: [1.46, 2.48, 1.66],
+    position: [1.58, 2.34, -0.22],
+    target: [1.26, 2.46, -1.1],
     fov: 42,
   },
 };
