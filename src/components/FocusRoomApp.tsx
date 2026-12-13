@@ -56,6 +56,7 @@ export default function FocusRoomApp() {
   const [propToast, setPropToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const hoverClearTimerRef = useRef<number | null>(null);
+  const feederTimerRef = useRef<number | null>(null);
   const meshHoverRef = useRef<InteractivePropInfo | null>(null);
   const beaconHoverRef = useRef<InteractivePropInfo | null>(null);
 
@@ -150,6 +151,9 @@ export default function FocusRoomApp() {
       }
       if (hoverClearTimerRef.current !== null) {
         window.clearTimeout(hoverClearTimerRef.current);
+      }
+      if (feederTimerRef.current !== null) {
+        window.clearTimeout(feederTimerRef.current);
       }
     };
   }, []);
@@ -518,6 +522,40 @@ export default function FocusRoomApp() {
           const curIdx = home.activeScene ? cycle.indexOf(home.activeScene) : -1;
           const nextScene = cycle[(curIdx + 1) % cycle.length];
           handleSelectScene(nextScene);
+          break;
+        }
+        case "cat_feeder": {
+          if (feederTimerRef.current !== null) {
+            window.clearTimeout(feederTimerRef.current);
+          }
+          setHome((prev) => {
+            const nextMeals =
+              prev.appliances.catFeederMeals >= 4
+                ? 1
+                : prev.appliances.catFeederMeals + 1;
+            showToast(
+              `Halo Pet Feeder · Dispensing 25g Portion (${nextMeals}/3 · +12W)`
+            );
+            return {
+              ...prev,
+              activeScene: null,
+              appliances: {
+                ...prev.appliances,
+                catFeederDispensing: true,
+                catFeederMeals: nextMeals,
+              },
+            };
+          });
+          feederTimerRef.current = window.setTimeout(() => {
+            setHome((prev) => ({
+              ...prev,
+              appliances: {
+                ...prev.appliances,
+                catFeederDispensing: false,
+              },
+            }));
+            feederTimerRef.current = null;
+          }, 3000);
           break;
         }
         case "tv":
