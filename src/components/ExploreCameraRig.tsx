@@ -146,13 +146,6 @@ function lerpAngle(a: number, b: number, t: number) {
   return a + d * t;
 }
 
-/** Mezzanine deck walkable footprint (minus the stairwell opening). */
-function onDeckFootprint(x: number, z: number) {
-  const inDeck = x > -4.55 && x < 1.2 && z > -1.28 && z < 4.5;
-  const inStairwell = x > -0.05 && x < 1.1 && z > -0.3 && z < 1.7;
-  return inDeck && !inStairwell;
-}
-
 interface ExploreCameraRigProps {
   activeView: ViewId;
   focusedDevice: PropActionId | null;
@@ -687,12 +680,6 @@ export default function ExploreCameraRig({
         idleTime.current = 0;
         if (cmd.type === "walkTo") {
           const lvl = levelForFloor(cmd.y);
-          setRoute(clearStopSpot(cmd.x, cmd.z, lvl), lvl);
-        } else if (cmd.type === "walkToPlan") {
-          const lvl: ExploreLevel =
-            currentLevel() === "upper" && onDeckFootprint(cmd.x, cmd.z)
-              ? "upper"
-              : "ground";
           setRoute(clearStopSpot(cmd.x, cmd.z, lvl), lvl);
         } else if (cmd.type === "stairs") {
           const target = cmd.dir === "up" ? "upper" : "ground";

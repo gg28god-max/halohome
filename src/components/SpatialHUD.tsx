@@ -58,7 +58,6 @@ import {
 import {
   ExploreHelpButton,
   ExploreHint,
-  MiniFloorPlan,
   useExploreHint,
 } from "@/components/ExploreUI";
 
@@ -916,15 +915,7 @@ export default function SpatialHUD({
         </div>
       </footer>
 
-      {/* Explore navigation: mini floor plan (bottom-left) + first-visit tips */}
-      {exploreUiVisible && (
-        <div className="pointer-events-none fixed bottom-[6.5rem] left-4 z-20 sm:left-6 2xl:bottom-6">
-          <MiniFloorPlan
-            activeRoom={displayView === "overview" ? null : (displayView as RoomId)}
-            onSelectView={onSelectView}
-          />
-        </div>
-      )}
+      {/* First-visit explore tips */}
       {exploreUiVisible && hint.open && (
         <div className="pointer-events-none fixed bottom-[6.5rem] left-1/2 z-30 w-[min(92vw,640px)] -translate-x-1/2 sm:bottom-24">
           <ExploreHint onDismiss={hint.dismiss} />

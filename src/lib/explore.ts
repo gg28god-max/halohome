@@ -79,7 +79,6 @@ export function zoneAt(x: number, floorY: number, z: number): RoomId {
 
 export type ExploreCommand =
   | { type: "walkTo"; x: number; y: number; z: number }
-  | { type: "walkToPlan"; x: number; z: number }
   | { type: "stairs"; dir: "up" | "down" };
 
 type Listener = (cmd: ExploreCommand) => void;
