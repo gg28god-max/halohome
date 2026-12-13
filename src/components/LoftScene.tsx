@@ -194,6 +194,7 @@ function ExteriorSkyDome({ mood }: { mood: MoodId }) {
 
 interface LoftModelProps {
   mood: MoodId;
+  quality: QualityTier;
   isOverview: boolean;
   lights: SmartLights;
   bathroomDoorOpen: boolean;
@@ -205,6 +206,34 @@ interface LoftModelProps {
   onPropAction: (action: PropActionId) => void;
   onExitDeviceFocus: () => void;
 }
+
+/**
+ * Per-material PBR polish for the KB3D loft (all materials ship base + MR +
+ * normal maps). Applied exactly once per shared material (guarded by userData,
+ * safe under StrictMode double effects). Pure uniform tweaks: zero GPU cost.
+ */
+const LOFT_PBR_TUNING: Array<{
+  match: RegExp;
+  normal?: number;
+  roughness?: number;
+  env?: number;
+}> = [
+  // Deep mortar joints / chipped faces catch the raking sun
+  { match: /BrickworkRedWorn/, normal: 1.75, roughness: 1, env: 0.85 },
+  // Board-formed concrete: tie holes & form seams read under grazing light
+  { match: /RawBareConcreteWall|ConcreteWallA/, normal: 1.55, roughness: 0.95, env: 0.95 },
+  // Reclaimed floor planks: satin varnish sheen (see clearcoat swap below)
+  { match: /WoodFlPlanksLoft/, normal: 1.4, roughness: 0.78, env: 1.45 },
+  // Black steel I-beams, rails, frames: tighter lobe → crisp edge highlights
+  { match: /MetalTrimA/, normal: 1.2, roughness: 0.78, env: 1.75 },
+  { match: /SteelGalvan/, normal: 1.15, roughness: 0.85, env: 1.6 },
+  { match: /WoodTrim|FurnitureWood|WoodVarnishe/, normal: 1.25, roughness: 0.92, env: 1.2 },
+  { match: /CeramicTiles|CeramicRndTiles/, normal: 1.2, roughness: 0.9, env: 1.3 },
+  { match: /SofaTrim|ClothTrim|Carpets|BlanketA|BedClothA/, normal: 1.3, env: 0.75 },
+];
+
+// Original glTF floor material → physical replacement (survives effect re-runs).
+const floorMatCache = new WeakMap<THREE.Material, THREE.MeshPhysicalMaterial>();
 
 function getLampZoneForMesh(
   name: string
@@ -218,6 +247,7 @@ function getLampZoneForMesh(
 
 function LoftModel({
   mood,
+  quality,
   isOverview,
   lights,
   bathroomDoorOpen,
@@ -228,6 +258,7 @@ function LoftModel({
 }: LoftModelProps) {
   const { scene } = useGLTF(MODEL_PATH, DRACO_PATH);
   const ceilingRef = useRef<THREE.Object3D | null>(null);
+  const floorMatsRef = useRef(new Set<THREE.MeshPhysicalMaterial>());
   const doorPivotRef = useRef<THREE.Group | null>(null);
   const lampZoneMatsRef = useRef<
     Record<
@@ -314,6 +345,10 @@ function LoftModel({
             physMat.envMapIntensity = 1.4;
             physMat.depthWrite = false;
             physMat.needsUpdate = true;
+            // GLTFLoader splits multi-material primitives into separate
+            // meshes (e.g. WallsB_4 = glass only), so panes skip the shadow
+            // pass while brick piers + steel mullions (WallsB_1/_3) cast the
+            // window-grid light shafts.
             mesh.castShadow = false;
             continue;
           }
@@ -357,12 +392,47 @@ function LoftModel({
             continue;
           }
 
-          if ("envMapIntensity" in mat) {
+          // Reclaimed wood floor → physical material with a thin satin
+          // clearcoat: directional sheen that picks up the bright baked
+          // window Lightformers. One shared instance for FloorB + mezzanine.
+          if (mat.name === "KB3D_API_WoodFlPlanksLoft") {
+            // Already swapped on a previous run (StrictMode / HMR): just track it.
+            if ((mat as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) {
+              floorMatsRef.current.add(mat as THREE.MeshPhysicalMaterial);
+              continue;
+            }
+            let floorMat = floorMatCache.get(mat);
+            if (!floorMat) {
+              floorMat = new THREE.MeshPhysicalMaterial();
+              THREE.MeshStandardMaterial.prototype.copy.call(floorMat, mat);
+              floorMat.defines = { STANDARD: "", PHYSICAL: "" };
+              floorMat.name = mat.name;
+              floorMat.normalScale.multiplyScalar(1.4);
+              floorMat.roughness = 0.78;
+              floorMat.envMapIntensity = 1.45;
+              floorMat.clearcoatRoughness = 0.32;
+              floorMat.userData.loftPbrTuned = true;
+              floorMatCache.set(mat, floorMat);
+            }
+            floorMatsRef.current.add(floorMat);
+            materials[i] = floorMat;
+            replaced = true;
+            continue;
+          }
+
+          if ("envMapIntensity" in mat && !mat.userData.loftPbrTuned) {
             const stdMat = mat as THREE.MeshStandardMaterial;
-            const isReflective = /Metal|WoodFl|Steel|Concrete|Tile/i.test(
-              mat.name || mesh.name
-            );
-            stdMat.envMapIntensity = isReflective ? 1.38 : 1.08;
+            const tune = LOFT_PBR_TUNING.find((t) => t.match.test(mat.name));
+            if (tune) {
+              if (tune.normal && stdMat.normalMap) {
+                stdMat.normalScale.multiplyScalar(tune.normal);
+              }
+              if (tune.roughness !== undefined) stdMat.roughness = tune.roughness;
+              stdMat.envMapIntensity = tune.env ?? 1;
+            } else {
+              stdMat.envMapIntensity = 1.05;
+            }
+            stdMat.userData.loftPbrTuned = true;
             stdMat.needsUpdate = true;
           }
         }
@@ -408,6 +478,14 @@ function LoftModel({
       ceilingRef.current.visible = !isOverview;
     }
   }, [isOverview]);
+
+  // Floor varnish sheen only where we can afford the extra clearcoat lobe.
+  useEffect(() => {
+    const coat = quality === "perf" ? 0 : quality === "high" ? 0.32 : 0.26;
+    for (const m of floorMatsRef.current) {
+      if (m.clearcoat !== coat) m.clearcoat = coat;
+    }
+  }, [quality, scene]);
 
   const targetLampColor = useMemo(
     () => new THREE.Color(SKY_PRESETS[mood].lampColor),
@@ -664,6 +742,85 @@ function CameraRig({
   );
 }
 
+// Loft interior receivers (inner brick faces, floor → ceiling) after the +0.804 X re-centre.
+// The single sun's orthographic shadow frustum is fitted to this box every frame.
+const LOFT_SHADOW_MIN = new THREE.Vector3(-4.85, 0, -4.65);
+const LOFT_SHADOW_MAX = new THREE.Vector3(4.85, 5.82, 4.65);
+const LOFT_SHADOW_CENTER = new THREE.Vector3(0, 2.9, 0);
+const SUN_DISTANCE = 12;
+const SHADOW_FIT_PAD = 0.12;
+
+/**
+ * Fit the directional light's ortho shadow camera tightly around the loft box
+ * in light space. With the angled sun the interior projects to roughly
+ * ±6.3 × ±5.8 m, so a fixed ±5.5 frustum would leave far corners (TV wall,
+ * NW kitchen) unshadowed; fitting keeps 2048-texel shadows crisp (~6 mm/texel)
+ * without leaks. Cost: 8 tiny vector transforms per frame.
+ */
+function fitSunShadowFrustum(
+  sun: THREE.DirectionalLight,
+  view: THREE.Matrix4,
+  corner: THREE.Vector3
+) {
+  const cam = sun.shadow.camera as THREE.OrthographicCamera;
+  view.lookAt(sun.position, LOFT_SHADOW_CENTER, THREE.Object3D.DEFAULT_UP);
+  view.setPosition(sun.position);
+  view.invert();
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let minD = Infinity;
+  let maxD = -Infinity;
+  for (let i = 0; i < 8; i++) {
+    corner
+      .set(
+        i & 1 ? LOFT_SHADOW_MAX.x : LOFT_SHADOW_MIN.x,
+        i & 2 ? LOFT_SHADOW_MAX.y : LOFT_SHADOW_MIN.y,
+        i & 4 ? LOFT_SHADOW_MAX.z : LOFT_SHADOW_MIN.z
+      )
+      .applyMatrix4(view);
+    minX = Math.min(minX, corner.x);
+    maxX = Math.max(maxX, corner.x);
+    minY = Math.min(minY, corner.y);
+    maxY = Math.max(maxY, corner.y);
+    minD = Math.min(minD, -corner.z);
+    maxD = Math.max(maxD, -corner.z);
+  }
+  const left = minX - SHADOW_FIT_PAD;
+  const right = maxX + SHADOW_FIT_PAD;
+  const bottom = minY - SHADOW_FIT_PAD;
+  const top = maxY + SHADOW_FIT_PAD;
+  // Pull near back so exterior wall faces / window frames still cast.
+  const near = Math.max(0.5, minD - 1.5);
+  const far = maxD + 1;
+  if (
+    Math.abs(cam.left - left) > 1e-3 ||
+    Math.abs(cam.right - right) > 1e-3 ||
+    Math.abs(cam.top - top) > 1e-3 ||
+    Math.abs(cam.bottom - bottom) > 1e-3 ||
+    Math.abs(cam.near - near) > 1e-3 ||
+    Math.abs(cam.far - far) > 1e-3
+  ) {
+    cam.left = left;
+    cam.right = right;
+    cam.top = top;
+    cam.bottom = bottom;
+    cam.near = near;
+    cam.far = far;
+    cam.updateProjectionMatrix();
+  }
+}
+
+function sunWorldPosition(dir: [number, number, number]): [number, number, number] {
+  const d = new THREE.Vector3(...dir).normalize();
+  return [
+    LOFT_SHADOW_CENTER.x + d.x * SUN_DISTANCE,
+    LOFT_SHADOW_CENTER.y + d.y * SUN_DISTANCE,
+    LOFT_SHADOW_CENTER.z + d.z * SUN_DISTANCE,
+  ];
+}
+
 interface LoftLightingProps {
   mood: MoodId;
   lights: SmartLights;
@@ -686,31 +843,46 @@ function LoftLighting({
   const lightKitchenCounterRef = useRef<THREE.PointLight>(null);
   const lightMezzRef = useRef<THREE.PointLight>(null);
   const lightBathRef = useRef<THREE.PointLight>(null);
+  const sunDirRef = useRef(
+    new THREE.Vector3(...MOOD_MAP[mood].sunPosition).normalize()
+  );
+  const shadowScratch = useMemo(
+    () => ({ view: new THREE.Matrix4(), corner: new THREE.Vector3() }),
+    []
+  );
 
   const targets = useMemo(() => {
     const m = MOOD_MAP[mood];
     const sky = SKY_PRESETS[mood];
     // Closing motorized window shades smoothly dims exterior daylight & window fill
     const shadeFactor = 1 - 0.82 * Math.max(0, Math.min(1, shadesClosed / 100));
+    // "perf" renders without shadow maps or AO, so an unshadowed high-contrast
+    // sun would wash through walls: soften it and lift the fill instead.
+    const unshadowed = quality === "perf";
     return {
       ambient: new THREE.Color(m.ambientColor),
-      ambientIntensity: m.ambientIntensity * (0.45 + 0.55 * shadeFactor),
+      ambientIntensity:
+        m.ambientIntensity * (0.45 + 0.55 * shadeFactor) * (unshadowed ? 2.4 : 1),
       hemiSky: new THREE.Color(m.hemiSky),
       hemiGround: new THREE.Color(m.hemiGround),
-      hemiIntensity: m.hemiIntensity * (0.5 + 0.5 * shadeFactor),
+      hemiIntensity:
+        m.hemiIntensity * (0.5 + 0.5 * shadeFactor) * (unshadowed ? 1.8 : 1),
       sun: new THREE.Color(m.sunColor),
-      sunIntensity: m.sunIntensity * shadeFactor,
-      sunPos: new THREE.Vector3(...m.sunPosition),
+      sunIntensity: m.sunIntensity * shadeFactor * (unshadowed ? 0.24 : 1),
+      // Mood sunPosition is treated as a direction toward the sun.
+      sunDir: new THREE.Vector3(...m.sunPosition).normalize(),
       practical: new THREE.Color(m.practicalColor),
       windowFillColor: new THREE.Color(
         mood === "night" ? "#5a86d6" : sky.horizon
       ),
+      // Kept low in day/golden: the baked window Lightformers now carry the
+      // sky fill, so this only adds a soft cool/warm lift near the North window.
       windowFillIntensity:
-        (mood === "golden" ? 1.65 : mood === "day" ? 1.15 : 1.05) *
+        (mood === "golden" ? 0.9 : mood === "day" ? 0.55 : 1.05) *
         (0.2 + 0.8 * shadeFactor),
       cfg: m,
     };
-  }, [mood, shadesClosed]);
+  }, [mood, shadesClosed, quality]);
 
   useFrame((_, delta) => {
     const t = 1 - Math.exp(-3.2 * Math.min(delta, 0.05));
@@ -741,7 +913,18 @@ function LoftLighting({
         targets.sunIntensity,
         t
       );
-      sunRef.current.position.lerp(targets.sunPos, t);
+      const sun = sunRef.current;
+      sunDirRef.current.lerp(targets.sunDir, t).normalize();
+      sun.position
+        .copy(LOFT_SHADOW_CENTER)
+        .addScaledVector(sunDirRef.current, SUN_DISTANCE);
+      if (!sun.target.position.equals(LOFT_SHADOW_CENTER)) {
+        sun.target.position.copy(LOFT_SHADOW_CENTER);
+      }
+      sun.target.updateMatrixWorld();
+      if (sun.castShadow) {
+        fitSunShadowFrustum(sun, shadowScratch.view, shadowScratch.corner);
+      }
     }
 
     if (windowFillRef.current) {
@@ -786,22 +969,26 @@ function LoftLighting({
         ref={hemiRef}
         args={[initial.hemiSky, initial.hemiGround, initial.hemiIntensity]}
       />
+      {/* The ONLY shadow-casting light. Orthographic frustum hugs the loft
+          interior (fitted every frame in light space) so a 2048 map gives
+          ~6 mm texels: crisp window mullion shafts without acne or leaks.
+          Aimed at the loft centre (0, 2.9, 0). */}
       <directionalLight
         ref={sunRef}
-        position={initial.sunPosition}
+        position={sunWorldPosition(initial.sunPosition)}
         color={initial.sunColor}
         intensity={initial.sunIntensity}
         castShadow={quality !== "perf"}
-        shadow-mapSize={quality === "high" ? [2048, 2048] : [1024, 1024]}
-        shadow-bias={-0.00025}
-        shadow-normalBias={0.02}
-        shadow-radius={2.4}
-        shadow-camera-near={0.5}
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.00018}
+        shadow-normalBias={0.028}
+        shadow-radius={quality === "high" ? 2 : 1.5}
+        shadow-camera-near={1}
         shadow-camera-far={20}
-        shadow-camera-left={-6.5}
-        shadow-camera-right={6.5}
-        shadow-camera-top={6.5}
-        shadow-camera-bottom={-6.5}
+        shadow-camera-left={-6.4}
+        shadow-camera-right={6.4}
+        shadow-camera-top={6}
+        shadow-camera-bottom={-6}
       />
 
       {/* Soft bounce light spilling through the tall North loft window (cool twilight-blue in Midnight, warm horizon in Golden Hour) */}
@@ -857,65 +1044,91 @@ function LoftLighting({
         decay={1.8}
       />
 
-      {/* Procedural architectural IBL with window-aligned softboxes — baked once (frames={1}, zero runtime cost) */}
+      {/* Baked "GI" probe: window-aligned Lightformers rendered ONCE into a
+          cube map (frames={1}; re-baked only when mood/lighting props change,
+          never per frame). Bright cool sky panels at the East + North window
+          walls, a warm sun-patch / wood-floor bounce from below, dim warm brick
+          walls and a dark concrete ceiling, so brick, concrete and black steel
+          pick up directional bounce light instead of a flat wash. */}
       <Environment
         resolution={256}
         frames={1}
         environmentIntensity={initial.envIntensity}
       >
-        {/* Soft ceiling sky bounce */}
+        {/* Dark board-formed concrete ceiling (reference ceilings read dark, not sky-lit) */}
         <Lightformer
           form="rect"
-          intensity={mood === "night" ? 0.35 : 1.5}
-          color={
-            mood === "golden"
-              ? "#ffd2a6"
-              : mood === "night"
-                ? "#4a669c"
-                : "#eaf2ff"
-          }
+          intensity={mood === "night" ? 0.18 : 0.32}
+          color={mood === "night" ? "#36476a" : "#c9c4bc"}
           position={[0, 6.5, 0]}
           rotation={[Math.PI / 2, 0, 0]}
-          scale={[10, 10, 1]}
+          scale={[12, 12, 1]}
         />
-        {/* Tall North window daylight softbox */}
+        {/* Tall North window wall — cool open skylight */}
         <Lightformer
           form="rect"
-          intensity={mood === "night" ? 0.75 : mood === "golden" ? 2.6 : 3.2}
+          intensity={mood === "night" ? 0.7 : mood === "golden" ? 2.4 : 3.6}
           color={
             mood === "golden"
-              ? "#ffad66"
+              ? "#ffb57a"
               : mood === "night"
                 ? "#5b82c8"
-                : "#f7fbff"
+                : "#dcebff"
           }
-          position={[0, 2.8, -6.2]}
+          position={[0, 3.1, -6.2]}
           rotation={[0, 0, 0]}
-          scale={[9, 5, 1]}
+          scale={[8.5, 4.6, 1]}
         />
-        {/* Tall East window daylight softbox */}
+        {/* Tall East window wall — sun side: cool sky + hot core */}
         <Lightformer
           form="rect"
-          intensity={mood === "night" ? 0.7 : mood === "golden" ? 2.4 : 2.9}
+          intensity={mood === "night" ? 0.65 : mood === "golden" ? 2.8 : 3.3}
           color={
             mood === "golden"
               ? "#ffa45e"
               : mood === "night"
                 ? "#5278bd"
-                : "#f2f8ff"
+                : "#e6f0ff"
           }
-          position={[6.2, 2.8, 0]}
+          position={[6.2, 3.1, 0]}
           rotation={[0, -Math.PI / 2, 0]}
-          scale={[9, 5, 1]}
+          scale={[8.5, 4.6, 1]}
         />
-        {/* Subtle warm brick bounce from West wall */}
+        {mood !== "night" && (
+          <Lightformer
+            form="circle"
+            intensity={mood === "golden" ? 7 : 6}
+            color={mood === "golden" ? "#ffb070" : "#fff4e2"}
+            position={[6.0, 3.6, -2.6]}
+            rotation={[0, -Math.PI / 2, 0]}
+            scale={[1.6, 1.6, 1]}
+          />
+        )}
+        {/* Warm sunlit wood-floor bounce from below (the key indirect term in the refs) */}
         <Lightformer
           form="rect"
-          intensity={mood === "night" ? 0.45 : 0.7}
-          color="#a86448"
-          position={[-6, 2.2, 0]}
+          intensity={mood === "night" ? 0.22 : mood === "golden" ? 1.25 : 1.05}
+          color={mood === "night" ? "#5a4636" : mood === "golden" ? "#d08a52" : "#c79a6c"}
+          position={[0, -3, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[10, 10, 1]}
+        />
+        {/* Dim warm brick bounce from the West + South walls */}
+        <Lightformer
+          form="rect"
+          intensity={mood === "night" ? 0.25 : 0.42}
+          color="#9a5a40"
+          position={[-6, 2.4, 0]}
           rotation={[0, Math.PI / 2, 0]}
-          scale={[8, 4, 1]}
+          scale={[8, 4.5, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={mood === "night" ? 0.2 : 0.34}
+          color="#8a5640"
+          position={[0, 2.4, 6]}
+          rotation={[0, Math.PI, 0]}
+          scale={[8, 4.5, 1]}
         />
       </Environment>
     </>
@@ -933,21 +1146,29 @@ function AtmosphereEffects({
   const sky = SKY_PRESETS[mood];
   return (
     <EffectComposer multisampling={0}>
+      {/* Contact occlusion: radius sized to furniture scale (sofa skirts, TV
+          console, island legs, speaker stacks), half-res + depth-aware
+          upsampling on both tiers to stay cheap. */}
       <N8AO
-        halfRes={quality === "balanced"}
-        aoRadius={0.55}
-        distanceFalloff={0.85}
-        intensity={1.45}
+        halfRes
+        depthAwareUpsampling
+        aoRadius={0.7}
+        distanceFalloff={0.6}
+        intensity={mood === "night" ? 1.9 : 2.5}
+        // Presets set sample counts: balanced 8/4, high 16/8 (both half-res;
+        // high used to run full-res, so it is now cheaper than before).
         quality={quality === "high" ? "medium" : "performance"}
       />
+      {/* Photographic halation only on true HDR highlights (sunlit window
+          sky, Edison filaments, screens) — threshold > 1.0 keeps lit walls clean */}
       <Bloom
         mipmapBlur
-        luminanceThreshold={1.15}
-        luminanceSmoothing={0.38}
+        luminanceThreshold={1.08}
+        luminanceSmoothing={0.22}
         intensity={sky.bloomIntensity}
-        radius={0.62}
+        radius={0.72}
       />
-      <Vignette eskil={false} offset={0.24} darkness={0.3} />
+      <Vignette eskil={false} offset={0.26} darkness={0.32} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );
@@ -4536,6 +4757,7 @@ export default function LoftScene({
           <ExteriorSkyDome mood={home.mood} />
           <LoftModel
             mood={home.mood}
+            quality={quality}
             isOverview={isOverview}
             lights={home.lights}
             bathroomDoorOpen={home.security.bathroomDoorOpen}
