@@ -83,10 +83,12 @@ interface Collider {
 
 /**
  * Building shell and fixed fittings: always solid, whatever their height
- * (railings, stairs, shower, kitchen cabinets along the walls).
+ * (railings, stairs, shower, back-wall kitchen counter KitchenD).
+ * Peninsula island countertop KitchenC is left passable so visitors can walk
+ * effortlessly between Living Studio and Kitchen Bar.
  */
 const ALWAYS_SOLID =
-  /Loft_A_(Walls|Floor|LoftA|Beams|Ceiling|BldgPartDoor|BldgPartWalkInShower|Kitchen[CD])/;
+  /Loft_A_(Walls|Floor|LoftA|Beams|Ceiling|BldgPartDoor|BldgPartWalkInShower|KitchenD)/;
 
 function isAlwaysSolid(mesh: THREE.Object3D) {
   for (let p: THREE.Object3D | null = mesh; p; p = p.parent) {
