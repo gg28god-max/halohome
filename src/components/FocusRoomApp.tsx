@@ -606,17 +606,20 @@ export default function FocusRoomApp() {
         case "tv":
           setHome((prev) => {
             if (!prev.tvPower) {
-              showToast("Smart OLED TV · Powered On");
-              return { ...prev, activeScene: null, tvPower: true };
+              showToast("Smart OLED TV · Home Dashboard");
+              return {
+                ...prev,
+                activeScene: null,
+                tvPower: true,
+                tvMode: "dashboard",
+              };
             }
-            const nextMode =
-              prev.tvMode === "dashboard" ? "cinema" : "dashboard";
-            showToast(
-              nextMode === "cinema"
-                ? "Smart OLED TV · Cinema OS"
-                : "Smart OLED TV · Home Dashboard"
-            );
-            return { ...prev, tvMode: nextMode };
+            if (prev.tvMode === "dashboard") {
+              showToast("Smart OLED TV · Cinema OS");
+              return { ...prev, activeScene: null, tvMode: "cinema" };
+            }
+            showToast("Smart OLED TV · Off");
+            return { ...prev, activeScene: null, tvPower: false };
           });
           break;
       }

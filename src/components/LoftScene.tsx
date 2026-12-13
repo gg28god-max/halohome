@@ -1334,15 +1334,10 @@ function LoftTVDisplay({
     const sceneLabel =
       SMART_SCENES.find((s) => s.id === activeScene)?.label ?? "Custom";
 
-    // Standby / TV Off
+    // TV Off — pure dark reflective OLED glass (no standby text)
     if (!tvPower) {
-      ctx.fillStyle = "#060709";
+      ctx.fillStyle = "#030406";
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.font = "500 18px Inter, system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("HALOHOME · STANDBY", w * 0.5, h * 0.5);
       texture.needsUpdate = true;
       return;
     }
@@ -1710,7 +1705,16 @@ function LoftTVDisplay({
       }}
     >
       <planeGeometry args={[1.268, 0.862]} />
-      <meshBasicMaterial map={texture} toneMapped={true} />
+      {home.tvPower ? (
+        <meshBasicMaterial map={texture} toneMapped={true} />
+      ) : (
+        <meshStandardMaterial
+          color="#040507"
+          roughness={0.08}
+          metalness={0.22}
+          envMapIntensity={1.15}
+        />
+      )}
     </mesh>
   );
 }
@@ -4782,7 +4786,10 @@ export default function LoftScene({
             onPropHover={onPropHover}
             onPropAction={onPropAction}
           />
-          <TVBiasBacklight mood={home.mood} level={home.lights.tvBias} />
+          <TVBiasBacklight
+            mood={home.mood}
+            level={home.tvPower ? home.lights.tvBias : 0}
+          />
           <CornerFloorLamp
             mood={home.mood}
             level={home.lights.corner}

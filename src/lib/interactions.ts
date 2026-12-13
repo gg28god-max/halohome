@@ -180,22 +180,22 @@ export function getDeviceCardData(
         eyebrow: "MEDIA · LIVING STUDIO",
         title: "Smart OLED TV",
         status: !home.tvPower
-          ? "Standby"
+          ? "Off · Black Screen"
           : home.tvMode === "cinema"
             ? "Cinema OS"
             : "Home Dashboard",
-        metric: home.tvPower ? "95W" : "2W",
+        metric: home.tvPower ? "95W" : "0W",
         active: home.tvPower,
         cta: !home.tvPower
           ? "Click to power on"
-          : home.tvMode === "cinema"
-            ? "Click → Home Dashboard"
-            : "Click → Cinema OS",
+          : home.tvMode === "dashboard"
+            ? "Click → Cinema OS"
+            : "Click → Turn Off TV",
         shortAction: !home.tvPower
           ? "Power On"
-          : home.tvMode === "cinema"
-            ? "Home Dashboard"
-            : "Cinema OS",
+          : home.tvMode === "dashboard"
+            ? "Cinema OS"
+            : "Turn Off TV",
       };
     case "lamp_corner":
       return {
