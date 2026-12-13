@@ -411,6 +411,51 @@ export default function FocusRoomApp() {
         case "entry_lock":
           handleToggleEntryLock();
           break;
+        case "cam_living":
+          setHome((prev) => {
+            const next = !prev.security.camLiving;
+            showToast(
+              next
+                ? "Halo Cam Living · Armed 4K Recording (+4W)"
+                : "Halo Cam Living · Privacy Mode (Lens Down)"
+            );
+            return {
+              ...prev,
+              activeScene: null,
+              security: { ...prev.security, camLiving: next },
+            };
+          });
+          break;
+        case "cam_entry":
+          setHome((prev) => {
+            const next = !prev.security.camEntry;
+            showToast(
+              next
+                ? "Halo Cam Entry · Armed 4K Recording (+4W)"
+                : "Halo Cam Entry · Privacy Mode (Lens Down)"
+            );
+            return {
+              ...prev,
+              activeScene: null,
+              security: { ...prev.security, camEntry: next },
+            };
+          });
+          break;
+        case "cam_kitchen":
+          setHome((prev) => {
+            const next = !prev.security.camKitchen;
+            showToast(
+              next
+                ? "Halo Cam Kitchen · Armed 4K Recording (+4W)"
+                : "Halo Cam Kitchen · Privacy Mode (Lens Down)"
+            );
+            return {
+              ...prev,
+              activeScene: null,
+              security: { ...prev.security, camKitchen: next },
+            };
+          });
+          break;
         case "shades_remote":
           handleCycleShades();
           break;

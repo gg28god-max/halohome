@@ -44,6 +44,7 @@ import {
   SmartLights,
 } from "@/lib/smarthome";
 import SmartCatFeeder from "@/components/SmartCatFeeder";
+import SmartSecurityCameras from "@/components/SmartSecurityCameras";
 
 const MODEL_PATH = "/models/FocusRoom_Clean.glb";
 const DRACO_PATH = "/draco/";
@@ -4384,6 +4385,9 @@ const DEVICE_ANCHORS: Record<PropActionId, [number, number, number]> = {
   range_hood: [3.24, 1.66, -3.86],
   smart_stove: [3.29, 0.89, -3.70],
   cat_feeder: [1.72, 0.34, -1.24],
+  cam_living: [-4.45, 2.74, 1.40],
+  cam_entry: [0.62, 2.76, 4.50],
+  cam_kitchen: [1.52, 2.48, 1.66],
 };
 
 const ALL_SMART_DEVICES: PropActionId[] = [
@@ -4407,6 +4411,9 @@ const ALL_SMART_DEVICES: PropActionId[] = [
   "range_hood",
   "smart_stove",
   "cat_feeder",
+  "cam_living",
+  "cam_entry",
+  "cam_kitchen",
 ];
 
 /**
@@ -4835,6 +4842,14 @@ export default function LoftScene({
           <SmartCatFeeder
             dispensing={home.appliances.catFeederDispensing}
             mealsToday={home.appliances.catFeederMeals}
+            onPropHover={onPropHover}
+            onPropAction={onPropAction}
+          />
+          <SmartSecurityCameras
+            camLiving={home.security.camLiving}
+            camEntry={home.security.camEntry}
+            camKitchen={home.security.camKitchen}
+            mood={home.mood}
             onPropHover={onPropHover}
             onPropAction={onPropAction}
           />

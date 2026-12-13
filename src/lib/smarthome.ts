@@ -28,6 +28,9 @@ export interface SmartClimate {
 export interface SmartSecurity {
   entryLocked: boolean;
   bathroomDoorOpen: boolean;
+  camLiving: boolean;
+  camEntry: boolean;
+  camKitchen: boolean;
 }
 
 export type StoveMode = "off" | "simmer" | "bake";
@@ -86,6 +89,9 @@ export const DEFAULT_SMART_HOME: SmartHomeState = {
   security: {
     entryLocked: true,
     bathroomDoorOpen: true,
+    camLiving: true,
+    camEntry: true,
+    camKitchen: true,
   },
   appliances: {
     coffeeBrewing: false,
@@ -120,7 +126,7 @@ export const SMART_SCENES: SmartScenePreset[] = [
       tvMode: "dashboard",
       shadesClosed: 0,
       climate: { targetTemp: 70, mode: "eco", humidity: 43 },
-      security: { entryLocked: true, bathroomDoorOpen: true },
+      security: { entryLocked: true, bathroomDoorOpen: true, camLiving: true, camEntry: true, camKitchen: true },
       appliances: { coffeeBrewing: true, kettleReady: true, hoodSpeed: 0, stoveMode: "off", robotVacuum: false, humidifier: false, fridgePowerCool: false, soundbarOn: false, catFeederDispensing: false, catFeederMeals: 1 },
     },
   },
@@ -142,7 +148,7 @@ export const SMART_SCENES: SmartScenePreset[] = [
       tvMode: "dashboard",
       shadesClosed: 15,
       climate: { targetTemp: 70, mode: "cool", humidity: 42 },
-      security: { entryLocked: true, bathroomDoorOpen: true },
+      security: { entryLocked: true, bathroomDoorOpen: true, camLiving: true, camEntry: true, camKitchen: true },
       appliances: { coffeeBrewing: false, kettleReady: true, hoodSpeed: 0, stoveMode: "off", robotVacuum: false, humidifier: true, fridgePowerCool: false, soundbarOn: false, catFeederDispensing: false, catFeederMeals: 2 },
     },
   },
@@ -164,7 +170,7 @@ export const SMART_SCENES: SmartScenePreset[] = [
       tvMode: "cinema",
       shadesClosed: 90,
       climate: { targetTemp: 71, mode: "eco", humidity: 45 },
-      security: { entryLocked: true, bathroomDoorOpen: false },
+      security: { entryLocked: true, bathroomDoorOpen: false, camLiving: false, camEntry: true, camKitchen: false },
       appliances: { coffeeBrewing: false, kettleReady: false, hoodSpeed: 0, stoveMode: "off", robotVacuum: false, humidifier: false, fridgePowerCool: false, soundbarOn: true, catFeederDispensing: false, catFeederMeals: 3 },
     },
   },
@@ -186,7 +192,7 @@ export const SMART_SCENES: SmartScenePreset[] = [
       tvMode: "cinema",
       shadesClosed: 0,
       climate: { targetTemp: 69, mode: "cool", humidity: 44 },
-      security: { entryLocked: false, bathroomDoorOpen: true },
+      security: { entryLocked: false, bathroomDoorOpen: true, camLiving: false, camEntry: true, camKitchen: false },
       appliances: { coffeeBrewing: true, kettleReady: false, hoodSpeed: 1, stoveMode: "simmer", robotVacuum: false, humidifier: false, fridgePowerCool: true, soundbarOn: true, catFeederDispensing: false, catFeederMeals: 2 },
     },
   },
@@ -208,7 +214,7 @@ export const SMART_SCENES: SmartScenePreset[] = [
       tvMode: "dashboard",
       shadesClosed: 100,
       climate: { targetTemp: 68, mode: "eco", humidity: 46 },
-      security: { entryLocked: true, bathroomDoorOpen: false },
+      security: { entryLocked: true, bathroomDoorOpen: false, camLiving: false, camEntry: true, camKitchen: false },
       appliances: { coffeeBrewing: false, kettleReady: false, hoodSpeed: 0, stoveMode: "off", robotVacuum: false, humidifier: true, fridgePowerCool: false, soundbarOn: false, catFeederDispensing: false, catFeederMeals: 3 },
     },
   },
@@ -230,7 +236,7 @@ export const SMART_SCENES: SmartScenePreset[] = [
       tvMode: "dashboard",
       shadesClosed: 75,
       climate: { targetTemp: 75, mode: "eco", humidity: 45 },
-      security: { entryLocked: true, bathroomDoorOpen: false },
+      security: { entryLocked: true, bathroomDoorOpen: false, camLiving: false, camEntry: true, camKitchen: false },
       appliances: { coffeeBrewing: false, kettleReady: false, hoodSpeed: 0, stoveMode: "off", robotVacuum: true, humidifier: false, fridgePowerCool: false, soundbarOn: false, catFeederDispensing: false, catFeederMeals: 2 },
     },
   },
@@ -282,6 +288,10 @@ export function computeTelemetry(state: SmartHomeState): HomeTelemetry {
   const wHumidifier = state.appliances.humidifier ? 24 : 1;
   const wHvac =
     state.climate.mode === "eco" ? 28 : state.climate.mode === "cool" ? 185 : 210;
+  const wCams =
+    (state.security.camLiving ? 4 : 1) +
+    (state.security.camEntry ? 4 : 1) +
+    (state.security.camKitchen ? 4 : 1);
   const wBase = 6; // Hub standby
 
   const livingActive =
@@ -289,7 +299,8 @@ export function computeTelemetry(state: SmartHomeState): HomeTelemetry {
     (state.lights.corner > 0 ? 1 : 0) +
     (state.tvPower ? 1 : 0) +
     (state.appliances.soundbarOn ? 1 : 0) +
-    (state.appliances.robotVacuum ? 1 : 0);
+    (state.appliances.robotVacuum ? 1 : 0) +
+    (state.security.camLiving ? 1 : 0);
 
   const kitchenActive =
     (state.lights.kitchen > 0 ? 1 : 0) +
@@ -297,7 +308,9 @@ export function computeTelemetry(state: SmartHomeState): HomeTelemetry {
     (state.appliances.kettleReady ? 1 : 0) +
     (state.appliances.hoodSpeed > 0 ? 1 : 0) +
     (state.appliances.stoveMode !== "off" ? 1 : 0) +
-    (state.appliances.catFeederDispensing ? 1 : 0);
+    (state.appliances.catFeederDispensing ? 1 : 0) +
+    (state.security.camKitchen ? 1 : 0) +
+    (state.security.camEntry ? 1 : 0);
 
   const mezzActive =
     (state.lights.mezzanine > 0 ? 1 : 0) +
@@ -328,6 +341,7 @@ export function computeTelemetry(state: SmartHomeState): HomeTelemetry {
     wMezz +
     wHumidifier +
     wHvac +
+    wCams +
     wBase;
 
   return {

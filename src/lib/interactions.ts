@@ -20,7 +20,10 @@ export type PropActionId =
   | "smart_stove"
   | "soundbar"
   | "hub_mini"
-  | "cat_feeder";
+  | "cat_feeder"
+  | "cam_living"
+  | "cam_entry"
+  | "cam_kitchen";
 
 export interface InteractivePropInfo {
   action: PropActionId;
@@ -137,6 +140,21 @@ export const DEVICE_FOCUS_PRESETS: Record<PropActionId, DeviceFocusCamera> = {
   cat_feeder: {
     position: [1.92, 0.56, -0.42],
     target: [1.72, 0.2, -1.32],
+    fov: 42,
+  },
+  cam_living: {
+    position: [-3.58, 2.52, 0.65],
+    target: [-4.45, 2.74, 1.46],
+    fov: 42,
+  },
+  cam_entry: {
+    position: [0.88, 2.52, 3.65],
+    target: [0.62, 2.74, 4.54],
+    fov: 42,
+  },
+  cam_kitchen: {
+    position: [2.25, 2.34, 1.25],
+    target: [1.46, 2.48, 1.66],
     fov: 42,
   },
 };
@@ -469,6 +487,42 @@ export function getDeviceCardData(
         pct: 85,
         cta: disp ? "Dispensing…" : "Click → Dispense 25g Meal",
         shortAction: disp ? "Dispensing…" : "Dispense Meal",
+      };
+    }
+    case "cam_living": {
+      const armed = home.security.camLiving;
+      return {
+        eyebrow: "SECURITY 4K · LIVING PILLAR",
+        title: "Halo Cam Pro · Living",
+        status: armed ? "Recording · AI Motion" : "Privacy Mode · Tilted Down",
+        metric: armed ? "4W · 4K HDR" : "1W · Sleep",
+        active: armed,
+        cta: armed ? "Click → Privacy Mode" : "Click → Arm Camera",
+        shortAction: armed ? "Privacy Mode" : "Arm Camera",
+      };
+    }
+    case "cam_entry": {
+      const armed = home.security.camEntry;
+      return {
+        eyebrow: "SECURITY 4K · ENTRY WALL",
+        title: "Halo Cam Pro · Entry",
+        status: armed ? "Recording · Door Watch" : "Privacy Mode · Tilted Down",
+        metric: armed ? "4W · 4K HDR" : "1W · Sleep",
+        active: armed,
+        cta: armed ? "Click → Privacy Mode" : "Click → Arm Camera",
+        shortAction: armed ? "Privacy Mode" : "Arm Camera",
+      };
+    }
+    case "cam_kitchen": {
+      const armed = home.security.camKitchen;
+      return {
+        eyebrow: "SECURITY 4K · STEEL PILLAR",
+        title: "Halo Cam Pro · Kitchen",
+        status: armed ? "Recording · Pan Sweep" : "Privacy Mode · Tilted Down",
+        metric: armed ? "4W · 4K HDR" : "1W · Sleep",
+        active: armed,
+        cta: armed ? "Click → Privacy Mode" : "Click → Arm Camera",
+        shortAction: armed ? "Privacy Mode" : "Arm Camera",
       };
     }
   }
