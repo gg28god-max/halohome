@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.vercel/
+.env*
+*.log
+tsconfig.tsbuildinfo
+
+# Exclude raw unoptimized 28.6 MB root GLB (keep public/models/FocusRoom_Clean.glb tracked)
+/FocusRoom_Clean.glb

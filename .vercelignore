@@ -1,0 +1,7 @@
+# Exclude raw unoptimized 28.6 MB root GLB (optimized 3.75 MB asset lives in public/models/)
+/FocusRoom_Clean.glb
+
+# Standard local build & dependency caches
+node_modules
+.next
+tsconfig.tsbuildinfo

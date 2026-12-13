@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+:root,
+[data-mood="day"] {
+  --matte-surface: rgba(22, 26, 33, 0.46);
+  --matte-surface-strong: rgba(18, 22, 29, 0.72);
+  --matte-surface-hover: rgba(255, 255, 255, 0.12);
+  --matte-border: rgba(255, 255, 255, 0.16);
+  --matte-border-strong: rgba(255, 255, 255, 0.24);
+  --matte-specular: rgba(255, 255, 255, 0.2);
+  --matte-text: rgba(248, 250, 252, 0.94);
+  --matte-text-muted: rgba(226, 232, 240, 0.64);
+  --matte-accent: rgba(255, 255, 255, 0.18);
+}
+
+[data-mood="golden"] {
+  --matte-surface: rgba(28, 21, 17, 0.5);
+  --matte-surface-strong: rgba(24, 18, 15, 0.76);
+  --matte-border: rgba(255, 222, 188, 0.18);
+  --matte-border-strong: rgba(255, 218, 178, 0.28);
+  --matte-specular: rgba(255, 228, 198, 0.22);
+}
+
+[data-mood="night"] {
+  --matte-surface: rgba(12, 15, 22, 0.54);
+  --matte-surface-strong: rgba(10, 13, 20, 0.8);
+  --matte-border: rgba(196, 214, 255, 0.15);
+  --matte-border-strong: rgba(196, 214, 255, 0.24);
+  --matte-specular: rgba(210, 226, 255, 0.18);
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #111318;
+  color: var(--matte-text);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Clear Matte Spatial HUD Material */
+.spatial-matte {
+  background: var(--matte-surface);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid var(--matte-border);
+  box-shadow:
+    0 18px 42px -12px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 0 var(--matte-specular);
+}
+
+.spatial-matte-panel {
+  background: var(--matte-surface-strong);
+  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  border: 1px solid var(--matte-border-strong);
+  box-shadow:
+    0 24px 56px -14px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 0 var(--matte-specular);
+}
+
+.spatial-pill-btn {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spatial-pill-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.72);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spatial-pill-btn {
+    transition:
+      background-color 120ms ease,
+      color 120ms ease,
+      border-color 120ms ease;
+  }
+}
+
+/* HaloHome Floating 3D Device Callout (Glassmorphism + Glowing Amber Elbow Connector) */
+.halo-callout-card {
+  background: linear-gradient(
+    145deg,
+    rgba(22, 22, 26, 0.78) 0%,
+    rgba(12, 13, 17, 0.86) 100%
+  );
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(255, 186, 130, 0.28);
+  box-shadow:
+    0 20px 44px -10px rgba(0, 0, 0, 0.65),
+    0 0 24px -6px rgba(245, 152, 78, 0.28),
+    inset 0 1px 0 0 rgba(255, 214, 176, 0.32);
+}
+
+@keyframes haloCardReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes haloLineDraw {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes haloNodePulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(248, 160, 88, 0.7),
+      0 0 12px 2px rgba(248, 160, 88, 0.85);
+  }
+  50% {
+    box-shadow:
+      0 0 0 7px rgba(248, 160, 88, 0),
+      0 0 16px 3px rgba(248, 160, 88, 0.95);
+  }
+}
+
+@keyframes haloBeaconRing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes haloBeaconCore {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.82;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+.halo-beacon-ring {
+  animation: haloBeaconRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.halo-beacon-core {
+  animation: haloBeaconCore 2.6s ease-in-out infinite;
+}
+
+.halo-card-anim {
+  animation: haloCardReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.halo-line-anim {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: haloLineDraw 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.halo-node-dot {
+  animation: haloNodePulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo-card-anim,
+  .halo-line-anim,
+  .halo-node-dot,
+  .halo-beacon-ring,
+  .halo-beacon-core {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Custom minimal range slider for volume */
+input[type="range"].matte-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.16);
+  height: 4px;
+  border-radius: 9999px;
+}
+
+input[type="range"].matte-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
