@@ -5,12 +5,118 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { InteractivePropInfo, PropActionId } from "@/lib/interactions";
 
-const PELLET_OFFSETS: Array<[number, number, number]> = [
-  [-0.012, 0, 0.005],
-  [0.01, 0.028, -0.004],
-  [-0.003, 0.056, 0.008],
-  [0.014, 0.084, -0.002],
-  [-0.01, 0.112, 0.003],
+const KIBBLE_COUNT = 115;
+
+// Deterministic PRNG so the kibble pile is 100% stable across renders
+function seededRand(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function createKibbleTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#8c5f3a";
+    ctx.fillRect(0, 0, 128, 128);
+    const rand = seededRand(4242);
+    // Baked porous grain speckles (toasted dark + warm cereal highlights)
+    for (let i = 0; i < 650; i++) {
+      const x = rand() * 128;
+      const y = rand() * 128;
+      const r = 0.8 + rand() * 2.2;
+      const tone = rand();
+      ctx.fillStyle =
+        tone < 0.35
+          ? "rgba(68, 40, 20, 0.45)"
+          : tone < 0.72
+            ? "rgba(176, 128, 82, 0.42)"
+            : "rgba(116, 76, 44, 0.5)";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createHopperKibbleTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#5a3a21";
+    ctx.fillRect(0, 0, 256, 128);
+    const rand = seededRand(9001);
+    // Dense packed oval kibble nuggets visible through the tinted hopper window
+    for (let i = 0; i < 380; i++) {
+      const x = rand() * 256;
+      const y = rand() * 128;
+      const rx = 5 + rand() * 3.5;
+      const ry = 3.5 + rand() * 2.8;
+      const ang = rand() * Math.PI;
+      const palette = ["#8f6039", "#a37248", "#774d2c", "#976840", "#694123"];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(38, 20, 10, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+interface KibbleInstance {
+  x: number;
+  y: number;
+  z: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  sx: number;
+  sy: number;
+  sz: number;
+  color: THREE.Color;
+  layer: number; // 0..1 normalized fill threshold
+}
+
+const FALLING_PELLETS: Array<{
+  ox: number;
+  phase: number;
+  oz: number;
+  spinX: number;
+  spinZ: number;
+}> = [
+  { ox: -0.016, phase: 0.0, oz: 0.004, spinX: 6.2, spinZ: 4.1 },
+  { ox: 0.012, phase: 0.11, oz: -0.003, spinX: -5.4, spinZ: 7.0 },
+  { ox: -0.004, phase: 0.22, oz: 0.007, spinX: 7.1, spinZ: -5.2 },
+  { ox: 0.017, phase: 0.34, oz: -0.002, spinX: -6.8, spinZ: -4.4 },
+  { ox: -0.011, phase: 0.45, oz: 0.002, spinX: 5.5, spinZ: 6.3 },
+  { ox: 0.005, phase: 0.56, oz: 0.006, spinX: -7.4, spinZ: 4.8 },
+  { ox: -0.015, phase: 0.67, oz: -0.005, spinX: 6.0, spinZ: -6.5 },
+  { ox: 0.014, phase: 0.78, oz: 0.005, spinX: -5.9, spinZ: 5.1 },
+  { ox: -0.002, phase: 0.89, oz: -0.001, spinX: 6.7, spinZ: -4.9 },
 ];
 
 /**
@@ -31,10 +137,59 @@ export default function SmartCatFeeder({
   ) => void;
   onPropAction: (action: PropActionId) => void;
 }) {
-  const kibbleMoundRef = useRef<THREE.Mesh>(null);
+  const kibbleInstancedRef = useRef<THREE.InstancedMesh>(null);
+  const kibbleBaseRef = useRef<THREE.Mesh>(null);
   const ledMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const pelletRefs = useRef<Array<THREE.Mesh | null>>([]);
   const dropClockRef = useRef(0);
+
+  const kibbleTex = useMemo(() => createKibbleTexture(), []);
+  const hopperKibbleTex = useMemo(() => createHopperKibbleTexture(), []);
+
+  // Precompute 115 organically piled disc-shaped cat kibble nuggets inside the stainless bowl
+  const kibbleData = useMemo<KibbleInstance[]>(() => {
+    const rand = seededRand(1337);
+    const palette = [
+      new THREE.Color("#a8784e"),
+      new THREE.Color("#94643c"),
+      new THREE.Color("#855632"),
+      new THREE.Color("#b08156"),
+      new THREE.Color("#764b29"),
+    ];
+    const list: KibbleInstance[] = [];
+
+    for (let i = 0; i < KIBBLE_COUNT; i++) {
+      // Layer 0 (bottom fill) to 1 (top crown of mound)
+      const layer = i / KIBBLE_COUNT;
+      // Tighter radius for higher nuggets so they form a realistic natural heap inside the bowl
+      const maxR = 0.056 * (1 - layer * 0.42);
+      const r = Math.sqrt(rand()) * maxR;
+      const theta = rand() * Math.PI * 2;
+      // Slightly shifted back toward the chute opening (-z in bowl coords)
+      const x = Math.cos(theta) * r;
+      const z = Math.sin(theta) * r - 0.004 * (1 - r / 0.06);
+
+      // Gentle realistic mound height staying neatly inside the bowl rim (y = 0.041..0.057)
+      const radialFalloff = Math.max(0, 1 - (r / 0.06) * (r / 0.06));
+      const y = 0.0415 + layer * 0.0125 + radialFalloff * 0.0055 + (rand() - 0.5) * 0.002;
+
+      const scale = 0.84 + rand() * 0.34;
+      list.push({
+        x,
+        y,
+        z,
+        rx: (rand() - 0.5) * 1.35,
+        ry: rand() * Math.PI * 2,
+        rz: (rand() - 0.5) * 1.35,
+        sx: scale * (0.92 + rand() * 0.16),
+        sy: scale * (0.85 + rand() * 0.3),
+        sz: scale * (0.92 + rand() * 0.16),
+        color: palette[Math.floor(rand() * palette.length)],
+        layer,
+      });
+    }
+    return list;
+  }, []);
 
   const { canvas, texture } = useMemo(() => {
     const c = document.createElement("canvas");
@@ -49,8 +204,36 @@ export default function SmartCatFeeder({
   useEffect(() => {
     return () => {
       texture.dispose();
+      kibbleTex.dispose();
+      hopperKibbleTex.dispose();
     };
-  }, [texture]);
+  }, [texture, kibbleTex, hopperKibbleTex]);
+
+  // Populate instanced kibble nuggets whenever meal count changes (1 single draw call!)
+  useEffect(() => {
+    const mesh = kibbleInstancedRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    // Show 68% of nuggets at 1 meal, up to 100% at 3-4 meals
+    const visibleRatio = Math.min(1, 0.56 + Math.max(1, mealsToday) * 0.14);
+
+    for (let i = 0; i < KIBBLE_COUNT; i++) {
+      const k = kibbleData[i];
+      const show = k.layer <= visibleRatio;
+      dummy.position.set(k.x, k.y, 0.132 + k.z);
+      dummy.rotation.set(k.rx, k.ry, k.rz);
+      if (show) {
+        dummy.scale.set(k.sx, k.sy, k.sz);
+      } else {
+        dummy.scale.set(0.0001, 0.0001, 0.0001);
+      }
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, k.color);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [kibbleData, mealsToday]);
 
   useEffect(() => {
     const ctx = canvas.getContext("2d");
@@ -121,28 +304,35 @@ export default function SmartCatFeeder({
         : 0.9;
     }
 
-    // Fill kibble mound slightly higher with each meal dispensed
-    if (kibbleMoundRef.current) {
-      const targetScaleY = 0.65 + Math.min(mealsToday, 4) * 0.14 + (dispensing ? 0.12 : 0);
-      kibbleMoundRef.current.scale.y = THREE.MathUtils.lerp(
-        kibbleMoundRef.current.scale.y,
-        targetScaleY,
+    if (kibbleBaseRef.current) {
+      const targetY = 0.04 + Math.min(mealsToday, 4) * 0.0012;
+      kibbleBaseRef.current.position.y = THREE.MathUtils.lerp(
+        kibbleBaseRef.current.position.y,
+        targetY,
         t
       );
     }
 
-    // Animate falling kibble pellets from chute into stainless bowl while dispensing
+    // Animate tumbling disc-shaped kibble nuggets sliding out of the chute into the bowl
     if (dispensing) {
-      dropClockRef.current = (dropClockRef.current + dt * 2.4) % 1;
+      dropClockRef.current = (dropClockRef.current + dt * 2.3) % 1;
     }
-    for (let i = 0; i < PELLET_OFFSETS.length; i++) {
+    for (let i = 0; i < FALLING_PELLETS.length; i++) {
       const p = pelletRefs.current[i];
       if (!p) continue;
       p.visible = dispensing;
       if (!dispensing) continue;
-      const [ox, phase, oz] = PELLET_OFFSETS[i];
-      const life = (dropClockRef.current + phase * 3.5) % 1;
-      p.position.set(ox, 0.125 - life * 0.088, 0.125 + oz + life * 0.015);
+      const spec = FALLING_PELLETS[i];
+      const life = (dropClockRef.current + spec.phase) % 1;
+      // Parabolic chute slide + gravity drop into the stainless bowl
+      const y = 0.118 - life * life * 0.068 - life * 0.012;
+      const z = 0.088 + life * 0.044 + spec.oz;
+      p.position.set(spec.ox, y, z);
+      p.rotation.set(
+        life * spec.spinX,
+        life * 3.1,
+        life * spec.spinZ
+      );
     }
   });
 
@@ -200,13 +390,17 @@ export default function SmartCatFeeder({
           roughness={0.18}
           metalness={0.22}
           transparent
-          opacity={0.72}
+          opacity={0.62}
         />
       </mesh>
-      {/* Visible golden-brown dry kibble level inside hopper */}
+      {/* Textured dry kibble pellets visible inside hopper */}
       <mesh position={[0, 0.246, -0.025]} scale={[1, 1, 0.92]}>
         <cylinderGeometry args={[0.091, 0.093, 0.064, 24]} />
-        <meshStandardMaterial color="#7b5434" roughness={0.9} metalness={0.02} />
+        <meshStandardMaterial
+          map={hopperKibbleTex}
+          roughness={0.92}
+          metalness={0.02}
+        />
       </mesh>
 
       {/* Brushed dark-charcoal freshness twist-lock lid */}
@@ -249,14 +443,18 @@ export default function SmartCatFeeder({
         />
       </mesh>
 
-      {/* Recessed matte-charcoal kibble dispensing chute */}
-      <mesh position={[0, 0.102, 0.072]} rotation={[0.45, 0, 0]}>
-        <boxGeometry args={[0.064, 0.036, 0.042]} />
-        <meshStandardMaterial color="#16181e" roughness={0.52} metalness={0.35} />
+      {/* Recessed dark kibble dispensing chute opening + angled stainless slide */}
+      <mesh position={[0, 0.102, 0.072]} rotation={[0.42, 0, 0]}>
+        <boxGeometry args={[0.066, 0.036, 0.042]} />
+        <meshStandardMaterial color="#12141a" roughness={0.48} metalness={0.42} />
+      </mesh>
+      <mesh position={[0, 0.094, 0.086]} rotation={[0.62, 0, 0]}>
+        <planeGeometry args={[0.056, 0.034]} />
+        <meshStandardMaterial color="#2a2e36" roughness={0.28} metalness={0.72} />
       </mesh>
 
-      {/* Falling kibble pellets during dispense animation */}
-      {PELLET_OFFSETS.map((_, idx) => (
+      {/* Tumbling disc-shaped kibble nuggets sliding out during dispense */}
+      {FALLING_PELLETS.map((_, idx) => (
         <mesh
           key={idx}
           ref={(el) => {
@@ -264,33 +462,73 @@ export default function SmartCatFeeder({
           }}
           visible={false}
         >
-          <dodecahedronGeometry args={[0.007, 0]} />
-          <meshStandardMaterial color="#875a35" roughness={0.85} />
+          <cylinderGeometry args={[0.0052, 0.0052, 0.0036, 10]} />
+          <meshStandardMaterial
+            map={kibbleTex}
+            color="#a27147"
+            roughness={0.88}
+            metalness={0.02}
+          />
         </mesh>
       ))}
 
-      {/* Front bowl tray cradle */}
-      <mesh position={[0, 0.034, 0.132]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.082, 0.088, 0.032, 28]} />
-        <meshStandardMaterial color="#dfe2e6" roughness={0.4} metalness={0.1} />
+      {/* Front matte-charcoal bowl tray cradle */}
+      <mesh position={[0, 0.036, 0.132]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.084, 0.09, 0.036, 32]} />
+        <meshStandardMaterial color="#20232a" roughness={0.42} metalness={0.25} />
       </mesh>
 
-      {/* Brushed stainless-steel cat feeding bowl */}
-      <mesh position={[0, 0.046, 0.132]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.074, 0.064, 0.026, 28]} />
-        <meshStandardMaterial color="#c8cdd5" roughness={0.22} metalness={0.86} />
+      {/* Recessed stainless-steel bowl outer wall (open top so kibble sits INSIDE) */}
+      <mesh position={[0, 0.05, 0.132]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.075, 0.066, 0.028, 32, 1, true]} />
+        <meshStandardMaterial
+          color="#c8cdd5"
+          roughness={0.22}
+          metalness={0.86}
+          side={THREE.DoubleSide}
+        />
       </mesh>
-      {/* Inner stainless bowl rim */}
-      <mesh position={[0, 0.059, 0.132]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.064, 0.074, 28]} />
-        <meshStandardMaterial color="#dce0e7" roughness={0.2} metalness={0.88} />
+      {/* Brushed stainless-steel bowl floor */}
+      <mesh position={[0, 0.037, 0.132]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[0.066, 32]} />
+        <meshStandardMaterial color="#8d949e" roughness={0.28} metalness={0.82} />
+      </mesh>
+      {/* Rolled stainless-steel top rim */}
+      <mesh position={[0, 0.064, 0.132]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.074, 0.0032, 10, 32]} />
+        <meshStandardMaterial color="#dce1e8" roughness={0.18} metalness={0.9} />
       </mesh>
 
-      {/* Golden-brown kibble mound inside stainless bowl */}
-      <mesh ref={kibbleMoundRef} position={[0, 0.046, 0.132]} scale={[1, 0.9, 1]}>
-        <sphereGeometry args={[0.056, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
-        <meshStandardMaterial color="#855a36" roughness={0.92} metalness={0.02} />
+      {/* Subtle dark-roasted granular under-bed inside bowl so zero gaps show through */}
+      <mesh
+        ref={kibbleBaseRef}
+        position={[0, 0.042, 0.132]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <circleGeometry args={[0.058, 24]} />
+        <meshStandardMaterial
+          map={hopperKibbleTex}
+          color="#784f2e"
+          roughness={0.94}
+          metalness={0.02}
+        />
       </mesh>
+
+      {/* 115 instanced chunky disc-shaped cat kibble nuggets piled inside the bowl (1 draw call!) */}
+      <instancedMesh
+        ref={kibbleInstancedRef}
+        args={[undefined, undefined, KIBBLE_COUNT]}
+        castShadow
+        receiveShadow
+      >
+        <cylinderGeometry args={[0.0054, 0.0054, 0.0038, 10]} />
+        <meshStandardMaterial
+          map={kibbleTex}
+          roughness={0.88}
+          metalness={0.02}
+        />
+      </instancedMesh>
     </group>
   );
 }
