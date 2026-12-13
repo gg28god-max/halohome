@@ -53,6 +53,12 @@ const PASSABLE_MAX_HEIGHT = 1.2;
 const HANGING_MIN_GAP = 0.5;
 /** Detour angles tried when something is straight ahead (radians). */
 const STEER_ANGLES = [0.44, 0.87, 1.31];
+/** Look-ahead steering: start veering when the way ahead is shorter than this. */
+const LOOKAHEAD_CLEAR = 0.85;
+const LOOKAHEAD_MAX = 1.5;
+/** A direction counts as open when it has at least this much room. */
+const LOOKAHEAD_MIN_OPEN = 0.6;
+const LOOKAHEAD_ANGLES = [0.35, 0.7, 1.05, 1.4];
 /** How fast the view catches up with the mouse while dragging (1/s). */
 const LOOK_SMOOTHING = 24;
 /** Clearance kept around furniture when a click-to-go spot lands on it. */
@@ -60,7 +66,9 @@ const STOP_CLEARANCE = 0.22;
 const MAX_STEP_UP = 0.3;
 const MAX_STEP_DOWN = 0.45;
 /** Horizontal collision rays, metres above the walked surface. */
-const PROBE_HEIGHTS = [0.46, 0.75, 1.0, 1.45];
+const PROBE_HEIGHTS = [0.46, 0.9, 1.45];
+/** Fan of collision rays around the walking direction (radians). */
+const FAN_ANGLES = [0, 0.61, -0.61];
 
 const POS_MIN = new THREE.Vector3(-4.48, 0.35, -4.28);
 const POS_MAX = new THREE.Vector3(4.48, 5.4, 4.35);
@@ -187,6 +195,7 @@ export default function ExploreCameraRig({
   const routeStall = useRef(0);
   const colliders = useRef<Collider[]>([]);
   const steerSide = useRef(1);
+  const heading = useRef(0);
   const lookYaw = useRef(0);
   const lookPitch = useRef(0);
   const passableBoxes = useRef<THREE.Box3[]>([]);
@@ -247,10 +256,22 @@ export default function ExploreCameraRig({
     const p = pos.current;
     const f = floorY.current;
     s.dir.set(dx / len, 0, dz / len);
+    // A small fan of rays from the body centre (straight ahead and ±35°):
+    // a single ray slips into narrow pockets such as the channel of the
+    // steel I-beam columns and wedges the walker there; the fan sees the
+    // pocket's edges, yet still lets you slide along a wall or post.
+    const dx0 = s.dir.x;
+    const dz0 = s.dir.z;
     for (const h of PROBE_HEIGHTS) {
-      s.origin.set(p.x, f + h, p.z);
-      const hit = cast(s.origin, s.dir, len + BODY_RADIUS);
-      if (hit && hit.distance < len + BODY_RADIUS - 0.005) return false;
+      for (const ang of FAN_ANGLES) {
+        const c = Math.cos(ang);
+        const sn = Math.sin(ang);
+        s.dir.set(dx0 * c - dz0 * sn, 0, dx0 * sn + dz0 * c);
+        const reach = ang === 0 ? len + BODY_RADIUS : len * c + BODY_RADIUS * 0.8;
+        s.origin.set(p.x, f + h, p.z);
+        const hit = cast(s.origin, s.dir, reach);
+        if (hit && hit.distance < reach - 0.005) return false;
+      }
     }
     const nx = THREE.MathUtils.clamp(p.x + dx, POS_MIN.x, POS_MAX.x);
     const nz = THREE.MathUtils.clamp(p.z + dz, POS_MIN.z, POS_MAX.z);
@@ -272,7 +293,61 @@ export default function ExploreCameraRig({
    * Move, gliding around obstacles: straight ahead first, then angled
    * detours (preferring the side that worked last), then wall sliding.
    */
-  const moveWithSlide = (dx: number, dz: number) => {
+  /** Open space along a direction at body height, capped at LOOKAHEAD_MAX. */
+  const freeDistance = (dirX: number, dirZ: number) => {
+    const s = scratch.current;
+    const p = pos.current;
+    let free = LOOKAHEAD_MAX;
+    s.dir.set(dirX, 0, dirZ);
+    for (const h of PROBE_HEIGHTS) {
+      s.origin.set(p.x, floorY.current + h, p.z);
+      const hit = cast(s.origin, s.dir, free);
+      if (hit) free = Math.min(free, hit.distance);
+    }
+    return free;
+  };
+
+  /**
+   * Look ahead and veer early toward the most open direction when the way
+   * forward is closing in, so the walker flows around posts and corners
+   * instead of walking into them (or into pockets it can't back out of).
+   */
+  const updateHeading = (dirX: number, dirZ: number, dt: number) => {
+    let target = 0;
+    if (freeDistance(dirX, dirZ) < LOOKAHEAD_CLEAR) {
+      let best = -Infinity;
+      for (const a of LOOKAHEAD_ANGLES) {
+        for (const side of [steerSide.current, -steerSide.current]) {
+          const ang = a * side;
+          const c = Math.cos(ang);
+          const sn = Math.sin(ang);
+          const free = freeDistance(dirX * c - dirZ * sn, dirX * sn + dirZ * c);
+          if (free < LOOKAHEAD_MIN_OPEN) continue;
+          const score =
+            free - Math.abs(ang) * 0.35 + (side === steerSide.current ? 0.25 : 0);
+          if (score > best) {
+            best = score;
+            target = ang;
+          }
+        }
+      }
+      if (target !== 0) steerSide.current = Math.sign(target);
+    }
+    heading.current += (target - heading.current) * (1 - Math.exp(-9 * dt));
+  };
+
+  const moveWithSlide = (dx: number, dz: number, dt = 1 / 60) => {
+    const len = Math.hypot(dx, dz);
+    if (len > 1e-6) {
+      updateHeading(dx / len, dz / len, dt);
+      if (Math.abs(heading.current) > 0.01) {
+        const c = Math.cos(heading.current);
+        const sn = Math.sin(heading.current);
+        const rx = dx * c - dz * sn;
+        const rz = dx * sn + dz * c;
+        if (tryMove(rx, rz)) return true;
+      }
+    }
     if (tryMove(dx, dz)) return true;
     for (const a of STEER_ANGLES) {
       for (const side of [steerSide.current, -steerSide.current]) {
@@ -761,7 +836,7 @@ export default function ExploreCameraRig({
     }
 
     if (dx !== 0 || dz !== 0) {
-      const moved = moveWithSlide(dx, dz);
+      const moved = moveWithSlide(dx, dz, dt);
       if (!moved) {
         if (route.current.length) {
           routeStall.current += dt;
