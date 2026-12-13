@@ -40,6 +40,8 @@ export default function FocusRoomApp() {
   const [idleDrift, setIdleDrift] = useState(false);
   const [resetCounter, setResetCounter] = useState(0);
   const [focusedDevice, setFocusedDevice] = useState<PropActionId | null>(null);
+  // Room the visitor has walked into (explore mode); drives HUD highlight only
+  const [exploreZone, setExploreZone] = useState<RoomId | null>(null);
 
   // Core HaloHome smart-home state
   const [home, setHome] = useState<SmartHomeState>(DEFAULT_SMART_HOME);
@@ -620,6 +622,7 @@ export default function FocusRoomApp() {
 
   const handleSelectView = useCallback((view: ViewId) => {
     setFocusedDevice(null);
+    setExploreZone(null);
     setActiveView(view);
     if (view !== "overview") {
       setLastRoom(view);
@@ -629,6 +632,7 @@ export default function FocusRoomApp() {
 
   const handleSelectRoom = useCallback((room: RoomId) => {
     setFocusedDevice(null);
+    setExploreZone(null);
     setActiveView(room);
     setLastRoom(room);
     setResetCounter((c) => c + 1);
@@ -636,7 +640,17 @@ export default function FocusRoomApp() {
 
   const handleResetCamera = useCallback(() => {
     setFocusedDevice(null);
+    // Recenter on the room the visitor walked into, not the last tab clicked
+    if (exploreZone) {
+      setActiveView(exploreZone);
+      setLastRoom(exploreZone);
+    }
     setResetCounter((c) => c + 1);
+  }, [exploreZone]);
+
+  const handleZoneChange = useCallback((zone: RoomId | null) => {
+    setExploreZone(zone);
+    if (zone) setLastRoom(zone);
   }, []);
 
   return (
@@ -657,8 +671,10 @@ export default function FocusRoomApp() {
         onPropHover={handlePropHover}
         onPropAction={handlePropAction}
         onExitDeviceFocus={handleExitDeviceFocus}
+        onZoneChange={handleZoneChange}
       />
       <SpatialHUD
+        exploreZone={exploreZone}
         activeView={activeView}
         focusedDevice={focusedDevice}
         onSelectView={handleSelectView}

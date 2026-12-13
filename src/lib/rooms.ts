@@ -66,8 +66,9 @@ export const ROOMS: RoomPreset[] = [
     keyHint: "3",
     name: "Mezzanine",
     subtitle: "Elevated loft & quiet reading perch",
-    position: [0.35, 4.2, -2.35],
-    target: [-2.15, 3.45, 0.75],
+    // Standing on the deck at the top of the stairs (walkable in explore mode)
+    position: [0.85, 4.5, -1.05],
+    target: [-1.9, 3.45, 0.7],
     fov: 50,
     minDistance: 0.8,
     maxDistance: 5.8,
@@ -88,7 +89,8 @@ export const ROOMS: RoomPreset[] = [
     keyHint: "5",
     name: "Bathroom",
     subtitle: "Vanity, slate tile & walk-in glass shower",
-    position: [-4.05, 1.54, 1.96],
+    // Just inside the door, clear of the frame so you can walk from here
+    position: [-3.55, 1.58, 2.5],
     target: [-2.15, 1.16, 3.92],
     fov: 58,
     minDistance: 0.6,
