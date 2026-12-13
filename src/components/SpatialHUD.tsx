@@ -672,8 +672,8 @@ export default function SpatialHUD({
                   {quality === "perf"
                     ? "1× resolution, shadows & AO off for max FPS."
                     : quality === "high"
-                      ? "Retina 2× DPR, 2048px shadows & full N8AO."
-                      : "1.5× DPR, crisp shadows & fast N8AO (recommended)."}
+                      ? "Retina 2× DPR, 2048px shadows & denoised N8AO."
+                      : "1.5× DPR, 2048px shadows & fast N8AO (recommended)."}
                 </p>
 
                 <div className="mt-3.5 flex items-center justify-between border-t border-white/10 pt-3">
