@@ -4,12 +4,12 @@ import Link from "next/link";
 import { LOFT_IMAGES, ROOMS, productsInRoom, roomImage } from "@/lib/catalog";
 import { Container, DarkHero } from "@/components/store/ui";
 
-export const metadata: Metadata = { title: "Rooms" };
+export const metadata: Metadata = { title: "Shop by room" };
 
 export default function RoomsPage() {
   return (
     <>
-      <DarkHero label="Rooms" title="Shop the loft, room by room." image={LOFT_IMAGES.overhead} />
+      <DarkHero label="Shop by room" title="Smart devices, room by room." lede="See which devices fit your living room, kitchen, bedroom, entry or bathroom." image={LOFT_IMAGES.overhead} />
       <section className="py-16 md:py-20">
         <Container className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {ROOMS.map((r) => (
@@ -25,7 +25,7 @@ export default function RoomsPage() {
               </div>
               <h2 className="text-title">{r.name}</h2>
               <p className="mt-1 text-body-sm text-graphite">{r.tagline}</p>
-              <p className="mt-4 tabular-nums text-caption text-amber-deep">{productsInRoom(r.id).length} devices</p>
+              <p className="mt-4 text-caption text-amber-deep">{productsInRoom(r.id).length} devices</p>
             </Link>
           ))}
         </Container>

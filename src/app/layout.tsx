@@ -17,11 +17,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "HaloHome — Smart home, tried at home",
+    default: "HaloHome — Smart home devices you can try in 3D",
     template: "%s · HaloHome",
   },
   description:
-    "Walk through a real 3D loft, try every smart device, and keep only what fits how you live.",
+    "Shop smart lights, speakers, locks and thermostats. Try every device in a 3D demo home before you buy.",
 };
 
 export default function RootLayout({

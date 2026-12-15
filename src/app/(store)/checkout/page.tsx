@@ -13,7 +13,7 @@ export default function CheckoutPage() {
         <ol className="mt-8 flex gap-6 border-b border-fog pb-4 text-body-sm">
           {STEPS.map((s, i) => (
             <li key={s} className={i === 0 ? "font-medium text-ink" : "text-graphite"}>
-              <span className="mr-2 tabular-nums">{i + 1}</span>
+              <span className="mr-2">{i + 1}</span>
               {s}
             </li>
           ))}

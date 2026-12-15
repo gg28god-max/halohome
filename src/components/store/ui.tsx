@@ -24,11 +24,13 @@ export function PillLink({
   children,
   variant = "primary",
   onDark = false,
+  className = "",
 }: {
   href: string;
   children: ReactNode;
   variant?: PillVariant;
   onDark?: boolean;
+  className?: string;
 }) {
   const styles = {
     primary: onDark ? "bg-paper text-ink hover:bg-cream" : "bg-ink text-paper hover:bg-panel",
@@ -41,7 +43,7 @@ export function PillLink({
       href={href}
       className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-[15px] font-medium transition duration-200 ease-out-soft hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 ${
         onDark ? "focus-visible:outline-amber" : "focus-visible:outline-amber-deep"
-      } ${styles}`}
+      } ${styles} ${className}`}
     >
       {children}
     </Link>
@@ -120,7 +122,7 @@ export function ProductCard({ product }: { product: Product }) {
     <article className="group">
       <Link href={`/shop/${product.slug}`} className="block">
         {/* Close-up captured from the loft's device camera */}
-        <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-image bg-panel transition duration-200 group-hover:shadow-soft">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-image bg-panel transition duration-200 group-hover:shadow-soft">
           <Image
             src={productImage(product).src}
             alt={productImage(product).alt}
@@ -129,13 +131,19 @@ export function ProductCard({ product }: { product: Product }) {
             className="object-cover transition duration-500 ease-out-soft group-hover:scale-[1.03]"
           />
         </div>
-        <h3 className="text-[17px] font-medium">{product.name}</h3>
+        <div className="mt-5 flex items-baseline justify-between gap-4">
+          <h3 className="text-[18px] leading-6 font-medium tracking-[-0.01em]">{product.name}</h3>
+          <span className="shrink-0 text-[16px] leading-6 font-medium">{formatPrice(product.price)}</span>
+        </div>
       </Link>
-      <p className="mt-1 text-body-sm text-graphite">{product.tagline}</p>
-      <div className="mt-3 flex items-center justify-between">
-        <span className="tabular-nums text-body-sm">{formatPrice(product.price)}</span>
-        <TextLink href={loftHref(product)}>Try in loft →</TextLink>
-      </div>
+      <p className="mt-1.5 line-clamp-1 text-body-sm text-graphite">{product.tagline}</p>
+      <Link
+        href={loftHref(product)}
+        className="mt-4 inline-flex items-center gap-1.5 text-body-sm font-medium text-ink/70 transition duration-150 hover:text-ink"
+      >
+        <span aria-hidden className="size-1.5 rounded-full bg-amber-deep" />
+        Try in 3D
+      </Link>
     </article>
   );
 }
@@ -200,9 +208,9 @@ export function DeviceCard({
     <div className={`rounded-card border border-white/12 bg-panel/80 p-4 text-paper backdrop-blur-md ${className}`}>
       <p className="text-label uppercase text-amber">{label}</p>
       <p className="mt-1.5 text-[15px] font-medium">{name}</p>
-      <p className="mt-1 tabular-nums text-caption text-stone">{state}</p>
+      <p className="mt-1 text-caption text-stone">{state}</p>
       <div className="mt-4 flex items-center justify-between gap-3">
-        <span className="tabular-nums text-body-sm">{formatPrice(price)}</span>
+        <span className="text-body-sm">{formatPrice(price)}</span>
         {action}
       </div>
       {children}

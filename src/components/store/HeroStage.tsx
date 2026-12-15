@@ -55,7 +55,7 @@ export function HeroStage() {
         name={product.name}
         state={spot.state}
         price={product.price}
-        action={<SmallPillLink href={loftHref(product)}>Try in loft</SmallPillLink>}
+        action={<SmallPillLink href={loftHref(product)}>Try in 3D</SmallPillLink>}
         className="halo-card-anim absolute bottom-4 left-4 right-4 sm:right-auto sm:bottom-6 sm:left-6 sm:w-[260px]"
       >
         {/* Small screens have no beacons: let people step through devices here */}

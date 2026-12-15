@@ -22,11 +22,11 @@ export default async function RoomPage({ params }: Params) {
   return (
     <>
       <DarkHero label="Room" title={room.name} lede={room.tagline} image={roomImage(room)}>
-        <PillLink href={roomLoftHref(room)} onDark>Walk into this room</PillLink>
+        <PillLink href={roomLoftHref(room)} onDark>Try this room in 3D</PillLink>
       </DarkHero>
       <section className="py-16 md:py-20">
         <Container>
-          <p className="mb-8 tabular-nums text-caption text-graphite">{products.length} devices in the {room.name}</p>
+          <p className="mb-8 text-caption text-graphite">{products.length} devices in the {room.name}</p>
           <ProductGrid products={products} />
         </Container>
       </section>

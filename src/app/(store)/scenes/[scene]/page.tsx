@@ -11,7 +11,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const scene = getScene((await params).scene);
-  return scene ? { title: `${scene.name} scene`, description: scene.tagline } : {};
+  return scene ? { title: `${scene.name} bundle`, description: scene.tagline } : {};
 }
 
 export default async function ScenePage({ params }: Params) {
@@ -22,13 +22,13 @@ export default async function ScenePage({ params }: Params) {
 
   return (
     <>
-      <DarkHero label="Scene" title={scene.name} lede={scene.tagline} image={sceneImage(scene)}>
-        <PillLink href="/checkout" onDark>Get the {scene.name} kit · {formatPrice(total)}</PillLink>
-        <PillLink href="/loft" onDark variant="secondary">Try it in the loft</PillLink>
+      <DarkHero label="Device bundle" title={scene.name} lede={scene.tagline} image={sceneImage(scene)}>
+        <PillLink href="/checkout" onDark>Buy the {scene.name} bundle · {formatPrice(total)}</PillLink>
+        <PillLink href="/loft" onDark variant="secondary">Try it in 3D</PillLink>
       </DarkHero>
       <section className="py-16 md:py-20">
         <Container>
-          <p className="mb-8 tabular-nums text-caption text-graphite">{products.length} devices in this kit</p>
+          <p className="mb-8 text-caption text-graphite">{products.length} devices in this kit</p>
           <ProductGrid products={products} />
         </Container>
       </section>

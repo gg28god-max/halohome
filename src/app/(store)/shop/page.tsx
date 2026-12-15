@@ -18,7 +18,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <DarkHero label="Shop" title="Every device in the loft." lede="All of them can be tried in 3D before you buy." />
+      <DarkHero label="Shop" title="Every smart device we sell." lede="Each one can be tried in our 3D demo home before you buy." />
       <section className="py-16 md:py-20">
         <Container>
           <nav aria-label="Categories" className="mb-12 flex flex-wrap gap-2">
@@ -36,7 +36,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               </Link>
             ))}
           </nav>
-          <p className="mb-8 tabular-nums text-caption text-graphite">{products.length} devices</p>
+          <p className="mb-8 text-caption text-graphite">{products.length} devices</p>
           <ProductGrid products={products} />
         </Container>
       </section>

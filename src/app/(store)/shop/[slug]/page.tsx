@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Link2, Truck } from "lucide-react";
 import {
   PRODUCTS,
   formatPrice,
@@ -78,32 +79,43 @@ export default async function ProductPage({ params }: Params) {
               className="aspect-[4/3]"
             >
               <span className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-ink/60 py-1.5 pr-3 pl-2 text-caption text-paper backdrop-blur-md">
-                <Beacon /> Live in the loft
+                <Beacon /> Live in the 3D demo
               </span>
             </Stage>
 
-            <div className="md:pt-4">
+            <div className="max-w-[28rem] md:pt-2">
               <Label onDark>
                 {category.label} · {product.rooms.map((r) => roomById(r).name).join(", ")}
               </Label>
-              <h1 className="mt-4 text-heading">{product.name}</h1>
-              <p className="mt-4 max-w-[30rem] text-body-lg text-stone">{product.tagline}</p>
-              <p className="mt-6 tabular-nums text-subheading">{formatPrice(product.price)}</p>
+              <h1 className="mt-3 text-heading-sm">{product.name}</h1>
+              <p className="mt-3 text-body text-stone">{product.tagline}</p>
+              <p className="mt-5 text-[24px] leading-8 font-medium tracking-[-0.01em]">{formatPrice(product.price)}</p>
 
-              <div className="mt-8">
+              <div className="mt-8 border-t border-steel pt-6">
                 <VariantChips variants={details.variants} onDark />
               </div>
 
-              <div className="mt-8 flex flex-wrap gap-3">
-                <PillLink href="/checkout" onDark>Add to bag</PillLink>
-                <PillLink href={loftHref(product)} onDark variant="secondary">Try in loft</PillLink>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <PillLink href="/checkout" onDark className="justify-center">Add to bag</PillLink>
+                <PillLink href={loftHref(product)} onDark variant="secondary" className="justify-center">
+                  Try in 3D
+                </PillLink>
               </div>
 
-              <ul className="mt-10 space-y-2 border-t border-steel pt-6 text-body-sm text-stone">
-                <li>Free shipping on room kits</li>
-                <li>Works with Halo Hub and every HaloHome scene</li>
-                <li>
-                  Right now in the loft: <span className="tabular-nums text-amber">{details.state}</span>
+              <ul className="mt-8 space-y-3 text-body-sm text-stone">
+                <li className="flex items-center gap-3">
+                  <Truck aria-hidden className="size-4 shrink-0 text-paper/60" strokeWidth={1.75} />
+                  Free shipping on room kits
+                </li>
+                <li className="flex items-center gap-3">
+                  <Link2 aria-hidden className="size-4 shrink-0 text-paper/60" strokeWidth={1.75} />
+                  Works with Halo Hub and the Halo app
+                </li>
+                <li className="flex items-center gap-3">
+                  <span aria-hidden className="flex size-4 shrink-0 items-center justify-center"><Beacon /></span>
+                  <span>
+                    In the 3D demo now: <span className="text-paper">{details.state}</span>
+                  </span>
                 </li>
               </ul>
             </div>
@@ -121,7 +133,7 @@ export default async function ProductPage({ params }: Params) {
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {details.features.map((f, i) => (
               <Reveal key={f.title} delay={i * 80} className="rounded-card border border-fog bg-cream p-7">
-                <p className="tabular-nums text-caption text-amber-deep">0{i + 1}</p>
+                <p className="text-caption text-amber-deep">0{i + 1}</p>
                 <h3 className="mt-2 text-title">{f.title}</h3>
                 <p className="mt-1.5 text-body text-graphite">{f.body}</p>
               </Reveal>
@@ -134,7 +146,7 @@ export default async function ProductPage({ params }: Params) {
               {details.specs.map(([label, value]) => (
                 <div key={label} className="grid grid-cols-2 gap-4 py-3.5">
                   <dt className="text-body-sm text-graphite">{label}</dt>
-                  <dd className="tabular-nums text-body-sm">{value}</dd>
+                  <dd className="text-body-sm">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -168,7 +180,7 @@ export default async function ProductPage({ params }: Params) {
               name={product.name}
               state={details.state}
               price={product.price}
-              action={<SmallPillLink href={loftHref(product)}>Try in loft</SmallPillLink>}
+              action={<SmallPillLink href={loftHref(product)}>Try in 3D</SmallPillLink>}
               className="absolute right-4 bottom-4 left-4 sm:right-auto sm:bottom-6 sm:left-6 sm:w-[260px]"
             />
           </Reveal>
@@ -182,7 +194,7 @@ export default async function ProductPage({ params }: Params) {
             <Reveal>
               <Label onDark>Works with</Label>
               <h2 className="mt-3 mb-10 text-heading">
-                Part of {scenes.length === 1 ? "a scene" : `${scenes.length} scenes`}.
+                In {scenes.length === 1 ? "a device bundle" : `${scenes.length} device bundles`}.
               </h2>
             </Reveal>
             <Reveal className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -206,7 +218,7 @@ export default async function ProductPage({ params }: Params) {
                       <h3 className="text-title">{s.name}</h3>
                       <p className="mt-1 text-body-sm text-stone">{s.tagline}</p>
                     </div>
-                    <span className="mt-1.5 shrink-0 tabular-nums text-caption text-amber">{s.products.length} devices</span>
+                    <span className="mt-1.5 shrink-0 text-caption text-amber">{s.products.length} devices</span>
                   </div>
                 </Link>
               ))}

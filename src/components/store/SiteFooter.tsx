@@ -10,7 +10,7 @@ export default function SiteFooter() {
     {
       title: "Help",
       links: [
-        { href: "/loft", label: "Walk the loft" },
+        { href: "/loft", label: "Try devices in 3D" },
         { href: "/checkout", label: "Bag & checkout" },
       ],
     },
@@ -20,7 +20,7 @@ export default function SiteFooter() {
       <Container className="grid gap-10 py-16 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <div>
           <Wordmark className="text-paper" />
-          <p className="mt-3 text-body-sm">Smart home, tried at home.</p>
+          <p className="mt-3 text-body-sm">Smart home devices you can try in 3D.</p>
         </div>
         {cols.map((col) => (
           <div key={col.title}>

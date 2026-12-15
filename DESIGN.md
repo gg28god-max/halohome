@@ -64,7 +64,7 @@ The site has two layers that must feel like one place:
 **Families**
 
 - **Host Grotesk** (`font-brand`, loaded by `next/font`) for everything on the storefront: headlines, text, labels, prices and readouts. A free Swiss-style grotesk, chosen (Dec 2026) as the closest free match to Neue Haas Grotesk, which real hardware stores such as Shopify and Elektron use.
-- **Numbers** (prices, specs, order numbers, readouts such as `21°`, `2700K`, `80%`) use Host Grotesk with even-width digits (`tabular-nums`). **No monospace font on the storefront.**
+- **Numbers** (prices, specs, order numbers, readouts such as `21°`, `2700K`, `80%`) use Host Grotesk's normal digits (its even-width digits draw a footed "1" that looks like a typewriter font). **No monospace font on the storefront.**
 - The 3D loft HUD keeps its own fonts (system font, plus JetBrains Mono as `font-mono`).
 
 **Weights:** 400 for headlines (44px and up) with tight negative tracking, 400 for body, 500 for titles, buttons and nav, 600 for labels and the wordmark. Never 700+ on headlines.
@@ -268,7 +268,7 @@ Home ──► Room or Product ──► "Try in loft" ──► Loft (focused o
 - Use weight 400 with tight tracking for every headline of 44px and up.
 - Alternate dark and light sections, starting dark.
 - Keep amber for state, labels, links and focus, at 5% of the screen or less.
-- Use tabular figures (`tabular-nums`) for every price and live readout. Never a monospace font on the storefront.
+- Prices and readouts use Host Grotesk's normal digits; never `tabular-nums` or a monospace font on the storefront.
 - Show devices switched on, in a room.
 - Use cream for light sections and paper for cards on them.
 

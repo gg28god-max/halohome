@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import FocusRoomApp from "@/components/FocusRoomApp";
 
 export const metadata: Metadata = {
-  title: "The Loft",
+  title: "Try devices in 3D",
   description: "Walk through a real loft and try every HaloHome device in 3D.",
 };
 

@@ -3,8 +3,8 @@ import { Container } from "@/components/store/ui";
 
 const LINKS = [
   { href: "/shop", label: "Shop" },
-  { href: "/rooms", label: "Rooms" },
-  { href: "/loft", label: "The Loft" },
+  { href: "/rooms", label: "Shop by room" },
+  { href: "/loft", label: "Try in 3D" },
 ];
 
 export function Wordmark({ className = "" }: { className?: string }) {
@@ -22,7 +22,7 @@ export default function SiteNav() {
       <div className="bg-panel py-2.5 text-center text-label uppercase text-white/80">
         Free shipping on room kits ·{" "}
         <Link href="/loft" className="text-amber hover:underline">
-          Walk the loft →
+          Try any device in 3D →
         </Link>
       </div>
       <header className="sticky top-0 z-40 border-b border-steel bg-charcoal text-paper">
@@ -43,7 +43,7 @@ export default function SiteNav() {
               href="/loft"
               className="rounded-full bg-paper px-[18px] py-2.5 text-ink transition hover:bg-cream"
             >
-              Walk the loft
+              Try in 3D
             </Link>
           </div>
         </Container>
