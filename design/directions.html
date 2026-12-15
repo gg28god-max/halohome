@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HaloHome — 3 design directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: #e9e7e3; color: #111; -webkit-font-smoothing: antialiased; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+
+  /* ---------- switcher ---------- */
+  .switcher { position: sticky; top: 0; z-index: 50; display: flex; gap: 8px; align-items: center; padding: 12px 24px; background: #fff; border-bottom: 1px solid #ddd; }
+  .switcher b { font-size: 13px; margin-right: 12px; }
+  .switcher button { font: 500 13px Inter; border: 1px solid #ccc; background: #fff; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .switcher button.on { background: #111; color: #fff; border-color: #111; }
+  .switcher span { margin-left: auto; font-size: 12px; color: #777; }
+  .dir { display: none; }
+  .dir.on { display: block; }
+
+  /* ---------- shared structure (Eight Sleep rhythm) ---------- */
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 40px; }
+  nav.top { display: flex; align-items: center; height: 68px; gap: 28px; }
+  nav.top .logo { font-weight: 600; font-size: 18px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  nav.top .logo i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; display: inline-block; }
+  nav.top .links { display: flex; gap: 24px; font-size: 14px; font-weight: 500; }
+  nav.top .right { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 500; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 14px 28px; font: 500 15px Inter; border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: background .2s, transform .2s; }
+  .pill.sm { padding: 10px 18px; font-size: 14px; }
+  .pill:hover { transform: translateY(-1px); }
+  .ghost { font-weight: 500; font-size: 14px; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+  .label { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  section { padding: 104px 0; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 64px; align-items: center; }
+  .sechead { display: flex; align-items: end; justify-content: space-between; margin-bottom: 40px; }
+
+  /* room visual: warm interior made of light, sky through the window, a pulsing device beacon */
+  .room { position: relative; overflow: hidden; border-radius: 12px; aspect-ratio: 4/5; }
+  .room .win { position: absolute; top: 12%; left: 14%; width: 42%; height: 46%; background-size: cover; background-position: center; border-radius: 4px; box-shadow: inset 0 0 0 6px rgba(0,0,0,.25); }
+  .room .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 28%; }
+  .room .sofa { position: absolute; bottom: 20%; left: 10%; width: 58%; height: 15%; border-radius: 10px 10px 4px 4px; }
+  .room .lamp { position: absolute; top: 0; right: 24%; width: 2px; height: 30%; }
+  .room .lamp::after { content: ""; position: absolute; bottom: -14px; left: -16px; width: 34px; height: 16px; border-radius: 34px 34px 0 0; }
+  .room .glow { position: absolute; inset: 0; pointer-events: none; }
+  .room .name { position: absolute; left: 16px; bottom: 14px; font-size: 15px; font-weight: 500; color: #fff; }
+  .beacon { position: absolute; width: 12px; height: 12px; border-radius: 50%; }
+  .beacon::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid currentColor; animation: pulse 2s infinite ease-out; }
+  @keyframes pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .beacon::after { animation: none; } }
+
+  .hero-stage { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 16/8; }
+  .hero-stage .room { position: absolute; inset: 0; border-radius: 0; aspect-ratio: auto; }
+  .hero-stage .room .win { left: 8%; width: 30%; top: 14%; height: 52%; }
+  .hero-stage .room .sofa { left: 30%; width: 44%; }
+  .card-float { position: absolute; border-radius: 12px; padding: 16px 18px; width: 240px; font-size: 13px; }
+  .card-float h5 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+  .card-float .row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+  .toggle { width: 34px; height: 20px; border-radius: 20px; position: relative; }
+  .toggle::after { content: ""; position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+
+  .product .ph { aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center; margin-bottom: 16px; position: relative; overflow: hidden; }
+  .product h4 { font-size: 17px; font-weight: 500; }
+  .product p { font-size: 14px; margin: 4px 0 14px; }
+  .product .buy { display: flex; justify-content: space-between; align-items: center; }
+  /* simple device drawings */
+  .dev-bulb { width: 64px; height: 64px; border-radius: 50%; }
+  .dev-thermo { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font: 300 28px Inter; }
+  .dev-speaker { width: 74px; height: 120px; border-radius: 37px; }
+
+  footer { padding: 64px 0 40px; font-size: 14px; }
+  footer .cols { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; }
+  footer h6 { font-size: 13px; font-weight: 500; margin-bottom: 14px; }
+  footer li { list-style: none; margin-bottom: 8px; }
+
+  /* =========================================================
+     A — "Evening at home": Eight Sleep rhythm, HaloHome amber
+     ========================================================= */
+  #A { --ink:#0d0e11; --stage:#111318; --cream:#f9f8f7; --mist:#f1f0ed; --stone:#8e8d92; --graphite:#696765; --hair:#ececec; --steel:#2a2b30; --amber:#ffaa62; }
+  #A .dark { background: var(--stage); color: #fff; }
+  #A .light { background: var(--cream); color: var(--ink); }
+  #A .white { background: #fff; color: var(--ink); }
+  #A nav.top { color: #fff; }
+  #A nav.top .links { color: rgba(255,255,255,.72); }
+  #A .bar { background: #1a1c22; color: rgba(255,255,255,.8); text-align: center; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; padding: 11px; font-weight: 500; }
+  #A .bar a { color: var(--amber); }
+  #A h1 { font-weight: 300; font-size: 104px; line-height: .96; letter-spacing: -0.022em; max-width: 980px; }
+  #A h2 { font-weight: 300; font-size: 56px; line-height: 1; letter-spacing: -0.016em; }
+  #A .lede { font-size: 18px; color: var(--stone); max-width: 520px; margin: 28px 0 36px; line-height: 1.55; }
+  #A .pill.lightbtn { background: #fff; color: #000; }
+  #A .pill.darkbtn { background: #000; color: #fff; }
+  #A .pill.outline { border-color: rgba(255,255,255,.3); color: #fff; }
+  #A .label { color: var(--amber); }
+  #A .light .label, #A .white .label { color: #b26a1f; }
+  #A .room { background: linear-gradient(180deg, #2a2420 0%, #1a1613 100%); }
+  #A .room .floor { background: #3a2d22; }
+  #A .room .sofa { background: #5a5550; }
+  #A .room .lamp { background: #555; }
+  #A .room .lamp::after { background: #e8d9c4; box-shadow: 0 20px 80px 30px rgba(255,170,98,.35); }
+  #A .room .glow { background: radial-gradient(60% 50% at 70% 30%, rgba(255,170,98,.22), transparent 70%); }
+  #A .beacon { background: var(--amber); color: var(--amber); }
+  #A .card-float { background: rgba(17,19,24,.78); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.12); color: #fff; }
+  #A .card-float .muted { color: var(--stone); }
+  #A .toggle { background: var(--amber); }
+  #A .feature { background: #fff; border: 1px solid var(--hair); border-radius: 12px; padding: 28px; }
+  #A .product .ph { background: var(--mist); }
+  #A .product p { color: var(--graphite); }
+  #A .price { font-family: "JetBrains Mono"; font-size: 14px; }
+  #A .dev-bulb { background: radial-gradient(circle at 40% 35%, #fff, #ffd7ae 45%, #ffaa62 80%); box-shadow: 0 0 60px rgba(255,170,98,.6); }
+  #A .dev-thermo { background: #1a1c22; color: #fff; box-shadow: 0 0 0 6px #d8d6d2; }
+  #A .dev-speaker { background: linear-gradient(#2c2d31, #17181b); }
+  #A footer { background: #000; color: var(--stone); }
+  #A footer h6 { color: #fff; }
+
+  /* =========================================================
+     B — "Warm paper catalog"
+     ========================================================= */
+  #B { --paper:#f4f1ea; --linen:#ebe6db; --ink:#1c1a17; --graphite:#57524a; --stone:#8a847a; --hair:#d9d3c6; --bronze:#a7743a; }
+  #B { background: var(--paper); color: var(--ink); }
+  #B .serif { font-family: "Instrument Serif", serif; font-weight: 400; }
+  #B nav.top { border-bottom: 1px solid var(--hair); }
+  #B nav.top .logo { font-family: "Instrument Serif"; font-size: 26px; font-weight: 400; letter-spacing: 0; }
+  #B nav.top .links { color: var(--graphite); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  #B h1 { font-family: "Instrument Serif"; font-weight: 400; font-size: 96px; line-height: .95; letter-spacing: -0.02em; }
+  #B h1 em { color: var(--bronze); }
+  #B h2 { font-family: "Instrument Serif"; font-weight: 400; font-size: 56px; line-height: 1; }
+  #B .lede { font-size: 18px; color: var(--graphite); max-width: 460px; margin: 24px 0 32px; line-height: 1.55; }
+  #B .pill.main { background: transparent; border-color: var(--ink); color: var(--ink); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
+  #B .pill.fill { background: var(--ink); color: var(--paper); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
+  #B .label { font-family: "JetBrains Mono"; font-weight: 400; color: var(--bronze); letter-spacing: .1em; }
+  #B .room { background: linear-gradient(180deg, #efe9de 0%, #e2d9c9 100%); }
+  #B .room .floor { background: #cdbca2; }
+  #B .room .sofa { background: #b8ad9c; }
+  #B .room .lamp { background: #8a847a; }
+  #B .room .lamp::after { background: #fffaf0; box-shadow: 0 20px 70px 24px rgba(255,236,200,.8); }
+  #B .room .glow { background: radial-gradient(60% 50% at 30% 20%, rgba(255,255,255,.5), transparent 70%); }
+  #B .room .name { color: var(--ink); }
+  #B .beacon { background: var(--bronze); color: var(--bronze); }
+  #B .card-float { background: #fffdf8; border: 1px solid var(--hair); color: var(--ink); box-shadow: 0 8px 24px rgba(60,40,10,.08); }
+  #B .card-float .muted { color: var(--stone); }
+  #B .toggle { background: var(--ink); }
+  #B .linen { background: var(--linen); }
+  #B .product .ph { background: #fbf9f4; border: 1px solid var(--hair); }
+  #B .product p { color: var(--graphite); }
+  #B .price { font-family: "JetBrains Mono"; font-size: 14px; }
+  #B .dev-bulb { background: radial-gradient(circle at 40% 35%, #fff, #f3e6cf 60%, #d9c19a); }
+  #B .dev-thermo { background: #1c1a17; color: var(--paper); }
+  #B .dev-speaker { background: #8e8677; }
+  #B .tag { position: absolute; top: 14px; left: 14px; transform: rotate(-8deg); font-family: "JetBrains Mono"; font-size: 11px; color: var(--bronze); letter-spacing: .1em; }
+  #B .stat { border-top: 1px solid var(--ink); padding-top: 16px; }
+  #B .stat b { font-family: "Instrument Serif"; font-weight: 400; font-size: 48px; display: block; }
+  #B footer { background: var(--linen); border-top: 1px solid var(--ink); color: var(--graphite); }
+
+  /* =========================================================
+     C — "Tech showroom"
+     ========================================================= */
+  #C { --void:#050506; --panel:#101013; --panel2:#17171b; --line:#26262c; --ash:#8b8b93; --ember:#ff6a2b; --violet:#6b4dff; }
+  #C { background: var(--void); color: #fff; }
+  #C nav.top { border-bottom: 1px solid var(--line); }
+  #C nav.top .links { color: var(--ash); }
+  #C h1 { font-weight: 800; font-size: 108px; line-height: .9; letter-spacing: -0.045em; text-transform: uppercase; }
+  #C h1 span { background: linear-gradient(90deg, var(--ember), #ff9f54 40%, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #C h2 { font-weight: 700; font-size: 56px; line-height: .95; letter-spacing: -0.035em; }
+  #C .lede { font-size: 18px; color: var(--ash); max-width: 520px; margin: 24px 0 36px; line-height: 1.55; }
+  #C .pill.hot { background: var(--ember); color: #000; font-weight: 700; box-shadow: 0 0 40px rgba(255,106,43,.45); }
+  #C .pill.out { border-color: var(--line); color: #fff; background: var(--panel); }
+  #C .label { color: var(--ember); }
+  #C .room { background: linear-gradient(180deg, #14121a 0%, #08080b 100%); }
+  #C .room .floor { background: #121116; }
+  #C .room .sofa { background: #24232b; }
+  #C .room .lamp { background: #333; }
+  #C .room .lamp::after { background: #fff; box-shadow: 0 20px 90px 34px rgba(255,106,43,.45); }
+  #C .room .glow { background: radial-gradient(50% 50% at 75% 70%, rgba(107,77,255,.35), transparent 70%); }
+  #C .beacon { background: var(--ember); color: var(--ember); }
+  #C .card-float { background: var(--panel2); border: 1px solid var(--line); color: #fff; }
+  #C .card-float .muted { color: var(--ash); }
+  #C .toggle { background: var(--ember); }
+  #C .product { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  #C .product .ph { background: radial-gradient(circle at 50% 60%, #22202a, #0c0c0f 70%); }
+  #C .product p { color: var(--ash); }
+  #C .price { font-weight: 700; font-size: 18px; }
+  #C .badge { position: absolute; top: 12px; left: 12px; background: var(--ember); color: #000; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+  #C .dev-bulb { background: radial-gradient(circle at 40% 35%, #fff, #ffb070 45%, #ff6a2b 85%); box-shadow: 0 0 80px rgba(255,106,43,.8); }
+  #C .dev-thermo { background: #000; color: #fff; box-shadow: 0 0 0 2px var(--ember), 0 0 50px rgba(255,106,43,.4); }
+  #C .dev-speaker { background: linear-gradient(#1f1e25, #0b0b0e); box-shadow: 0 0 40px rgba(107,77,255,.5); }
+  #C .spec { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  #C .spec b { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; display: block; }
+  #C footer { border-top: 1px solid var(--line); color: var(--ash); }
+</style>
+</head>
+<body>
+
+<div class="switcher">
+  <b>HaloHome directions</b>
+  <button data-d="A" class="on">A · Evening at home</button>
+  <button data-d="B">B · Warm paper catalog</button>
+  <button data-d="C">C · Tech showroom</button>
+  <span>Same page structure in all three. Only the art direction changes. Room scenes are stand-ins for real loft renders.</span>
+</div>
+
+<!-- ======================= A ======================= -->
+<div id="A" class="dir on">
+  <div class="bar">Free shipping on room kits · <a href="#">Walk the loft →</a></div>
+  <div class="dark">
+    <div class="wrap">
+      <nav class="top">
+        <div class="logo"><i></i>HaloHome</div>
+        <div class="links"><span>Shop</span><span>Rooms</span><span>The Loft</span><span>Support</span></div>
+        <div class="right"><span>Bag (2)</span><a class="pill sm lightbtn">Walk the loft</a></div>
+      </nav>
+    </div>
+    <section style="padding-top:72px">
+      <div class="wrap">
+        <div class="label" style="margin-bottom:20px">Smart home, tried at home</div>
+        <h1>Try your home before you buy it.</h1>
+        <p class="lede">Walk through a real loft, switch on every light, speaker and sensor, then keep only what fits how you live.</p>
+        <div style="display:flex;gap:12px;align-items:center">
+          <a class="pill lightbtn">Walk the loft</a>
+          <a class="pill outline">Shop devices</a>
+        </div>
+        <div class="hero-stage" style="margin-top:64px">
+          <div class="room"><div class="win" style="background:linear-gradient(180deg,#f0a868,#f6c98e 55%,#fbe3c0)"></div><div class="floor"></div><div class="sofa"></div><div class="lamp"></div><div class="glow"></div>
+            <div class="beacon" style="top:40%;right:23.5%"></div><div class="beacon" style="top:30%;left:22%"></div><div class="beacon" style="bottom:36%;left:60%"></div></div>
+          <div class="card-float" style="right:6%;top:14%">
+            <div class="label" style="font-size:10px;margin-bottom:8px">Living · Floor lamp</div>
+            <h5>Halo Glow Bulb</h5><div class="muted">On · Warm 2700K · 80%</div>
+            <div class="row"><span class="price">$39</span><a class="pill sm lightbtn" style="padding:8px 14px;font-size:13px">Add to bag</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="light">
+    <div class="wrap">
+      <div class="sechead"><h2>Shop by room</h2><a class="ghost">See all rooms →</a></div>
+      <div class="grid4">
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#8fb8de,#cfe0ee 70%,#e8eef2)"></div><div class="floor"></div><div class="sofa"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:36%;right:22%"></div><div class="name">Living</div></div>
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#f0a868,#f6c98e 55%,#fbe3c0)"></div><div class="floor"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:60%;left:30%"></div><div class="name">Kitchen</div></div>
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#0c1430,#1d2a55 60%,#3a3f6b)"></div><div class="floor"></div><div class="sofa" style="height:20%"></div><div class="glow"></div><div class="beacon" style="top:50%;right:30%"></div><div class="name">Bedroom</div></div>
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#8fb8de,#cfe0ee 70%,#e8eef2)"></div><div class="floor"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:44%;left:58%"></div><div class="name">Bathroom</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="white">
+    <div class="wrap">
+      <div class="sechead"><div><div class="label" style="margin-bottom:12px">Most tried in the loft</div><h2>Start with the light.</h2></div><a class="ghost">All devices →</a></div>
+      <div class="grid3">
+        <div class="product"><div class="ph"><div class="dev-bulb"></div></div><h4>Halo Glow Bulb</h4><p>Warm to daylight, follows the sun.</p><div class="buy"><span class="price">$39</span><a class="ghost">Try in loft →</a></div></div>
+        <div class="product"><div class="ph"><div class="dev-thermo">21°</div></div><h4>Halo Climate</h4><p>Learns your evenings in a week.</p><div class="buy"><span class="price">$189</span><a class="ghost">Try in loft →</a></div></div>
+        <div class="product"><div class="ph"><div class="dev-speaker"></div></div><h4>Halo Sound One</h4><p>Room-filling sound, one tap.</p><div class="buy"><span class="price">$249</span><a class="ghost">Try in loft →</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dark">
+    <div class="wrap split">
+      <div class="hero-stage" style="aspect-ratio:4/3">
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#0c1430,#1d2a55 60%,#3a3f6b)"></div><div class="floor"></div><div class="sofa"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:40%;right:23.5%"></div></div>
+        <div class="card-float" style="left:8%;bottom:10%"><h5>Movie night</h5><div class="muted">4 devices · lights 20% · blinds closed</div><div class="row"><span class="muted">Scene</span><div class="toggle"></div></div></div>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:16px">The loft</div>
+        <h2>Every device, switched on, in a real room.</h2>
+        <p class="lede">Scroll to walk. Click any glowing point to try a device. Everything you like goes into your setup.</p>
+        <a class="pill lightbtn">Walk the loft</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="light" style="padding:80px 0">
+    <div class="wrap grid3">
+      <div class="feature"><div class="label" style="margin-bottom:12px">01</div><h4 style="font-size:22px;font-weight:500;margin-bottom:8px">Try it first</h4><p style="color:#696765;line-height:1.5">See how a device looks and behaves in a home before it ships.</p></div>
+      <div class="feature"><div class="label" style="margin-bottom:12px">02</div><h4 style="font-size:22px;font-weight:500;margin-bottom:8px">Buy as a room</h4><p style="color:#696765;line-height:1.5">Your tried devices become one kit, set up to work together.</p></div>
+      <div class="feature"><div class="label" style="margin-bottom:12px">03</div><h4 style="font-size:22px;font-weight:500;margin-bottom:8px">Set up in minutes</h4><p style="color:#696765;line-height:1.5">Arrives paired. Plug in, open the app, done.</p></div>
+    </div>
+  </section>
+
+  <footer><div class="wrap cols"><div><div class="logo" style="color:#fff;font-weight:600;font-size:18px;margin-bottom:12px">HaloHome</div><p>Smart home, tried at home.</p></div><div><h6>Shop</h6><ul><li>Lighting</li><li>Climate</li><li>Sound</li></ul></div><div><h6>Rooms</h6><ul><li>Living</li><li>Kitchen</li><li>Bedroom</li></ul></div><div><h6>Help</h6><ul><li>Setup</li><li>Shipping</li><li>Returns</li></ul></div></div></footer>
+</div>
+
+<!-- ======================= B ======================= -->
+<div id="B" class="dir">
+  <div class="wrap">
+    <nav class="top">
+      <div class="links"><span>Shop</span><span>Rooms</span><span>The Loft</span></div>
+      <div class="logo" style="margin:0 auto">HaloHome</div>
+      <div class="right" style="margin-left:0"><span>Bag (2)</span><a class="pill sm main">Walk the loft</a></div>
+    </nav>
+  </div>
+  <section style="padding:72px 0 96px">
+    <div class="wrap split" style="grid-template-columns:1fr 1.1fr">
+      <div>
+        <div class="label" style="margin-bottom:20px">N° 01 — The tried-at-home collection</div>
+        <h1>A calmer home, <em>tried</em> before it’s yours.</h1>
+        <p class="lede">Walk through our loft, switch on every device, and keep only the pieces that belong in your rooms.</p>
+        <div style="display:flex;gap:12px"><a class="pill fill">Walk the loft</a><a class="pill main">Shop devices</a></div>
+      </div>
+      <div class="hero-stage" style="aspect-ratio:4/5;border-radius:6px">
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#8fb8de,#cfe0ee 70%,#e8eef2);left:12%;width:40%"></div><div class="floor"></div><div class="sofa" style="left:14%;width:60%"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:40%;right:23.5%"></div></div>
+        <div class="card-float" style="right:6%;bottom:8%"><div class="label" style="font-size:10px;margin-bottom:8px">Living · Floor lamp</div><h5>Halo Glow Bulb</h5><div class="muted">On · Warm 2700K · 80%</div><div class="row"><span class="price">$39</span><a class="pill sm fill" style="padding:8px 14px;font-size:11px">Add to bag</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="linen">
+    <div class="wrap">
+      <div class="sechead"><h2>Shop by room</h2><a class="ghost">All rooms →</a></div>
+      <div class="grid4">
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#8fb8de,#cfe0ee 70%,#e8eef2)"></div><div class="floor"></div><div class="sofa"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:36%;right:22%"></div><div class="name">Living</div></div>
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#f0a868,#f6c98e 55%,#fbe3c0)"></div><div class="floor"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:60%;left:30%"></div><div class="name">Kitchen</div></div>
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#0c1430,#1d2a55 60%,#3a3f6b)"></div><div class="floor"></div><div class="sofa" style="height:20%"></div><div class="glow"></div><div class="beacon" style="top:50%;right:30%"></div><div class="name">Bedroom</div></div>
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#8fb8de,#cfe0ee 70%,#e8eef2)"></div><div class="floor"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:44%;left:58%"></div><div class="name">Bathroom</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sechead"><h2>Pieces for the evening</h2><a class="ghost">All devices →</a></div>
+      <div class="grid3">
+        <div class="product"><div class="ph"><span class="tag">NEW</span><div class="dev-bulb"></div></div><h4>Halo Glow Bulb</h4><p>Warm to daylight, follows the sun.</p><div class="buy"><span class="price">$39</span><a class="ghost">Try in loft →</a></div></div>
+        <div class="product"><div class="ph"><div class="dev-thermo">21°</div></div><h4>Halo Climate</h4><p>Learns your evenings in a week.</p><div class="buy"><span class="price">$189</span><a class="ghost">Try in loft →</a></div></div>
+        <div class="product"><div class="ph"><div class="dev-speaker"></div></div><h4>Halo Sound One</h4><p>Room-filling sound, one tap.</p><div class="buy"><span class="price">$249</span><a class="ghost">Try in loft →</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="linen">
+    <div class="wrap split">
+      <div>
+        <div class="label" style="margin-bottom:16px">The loft</div>
+        <h2>Walk in. Switch everything on.</h2>
+        <p class="lede">A real apartment you can explore from your browser. Every glowing point is a device you can try.</p>
+        <div class="grid3" style="margin:40px 0 36px;gap:24px">
+          <div class="stat"><b>19</b><span class="mono" style="font-size:12px">devices to try</span></div>
+          <div class="stat"><b>5</b><span class="mono" style="font-size:12px">rooms</span></div>
+          <div class="stat"><b>3</b><span class="mono" style="font-size:12px">times of day</span></div>
+        </div>
+        <a class="pill fill">Walk the loft</a>
+      </div>
+      <div class="hero-stage" style="aspect-ratio:4/3;border-radius:6px"><div class="room"><div class="win" style="background:linear-gradient(180deg,#f0a868,#f6c98e 55%,#fbe3c0)"></div><div class="floor"></div><div class="sofa"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:40%;right:23.5%"></div><div class="beacon" style="bottom:36%;left:50%"></div></div></div>
+    </div>
+  </section>
+
+  <footer><div class="wrap cols"><div><div style="font-family:'Instrument Serif';font-size:28px;color:#1c1a17;margin-bottom:12px">HaloHome</div><p>A calmer home, tried before it’s yours.</p></div><div><h6>Shop</h6><ul><li>Lighting</li><li>Climate</li><li>Sound</li></ul></div><div><h6>Rooms</h6><ul><li>Living</li><li>Kitchen</li><li>Bedroom</li></ul></div><div><h6>Help</h6><ul><li>Setup</li><li>Shipping</li><li>Returns</li></ul></div></div></footer>
+</div>
+
+<!-- ======================= C ======================= -->
+<div id="C" class="dir">
+  <div class="wrap">
+    <nav class="top">
+      <div class="logo"><i style="border-color:var(--ember)"></i>HALOHOME</div>
+      <div class="links"><span>Shop</span><span>Rooms</span><span>The Loft</span><span>Deals</span></div>
+      <div class="right"><span>Bag (2)</span><a class="pill sm hot">Enter the loft</a></div>
+    </nav>
+  </div>
+  <section style="padding-top:72px">
+    <div class="wrap">
+      <div class="label" style="margin-bottom:20px;letter-spacing:.2em">● Live 3D showroom</div>
+      <h1>Your home.<br><span>Upgraded live.</span></h1>
+      <p class="lede">Step into a fully interactive 3D loft. Fire up every light, speaker and sensor in real time, then buy in one click.</p>
+      <div style="display:flex;gap:12px"><a class="pill hot">Enter the loft ⟶</a><a class="pill out">Shop devices</a></div>
+      <div class="hero-stage" style="margin-top:56px;border:1px solid var(--line)">
+        <div class="room"><div class="win" style="background:linear-gradient(180deg,#0c1430,#1d2a55 60%,#3a3f6b)"></div><div class="floor"></div><div class="sofa"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:40%;right:23.5%"></div><div class="beacon" style="top:30%;left:22%"></div><div class="beacon" style="bottom:36%;left:60%"></div></div>
+        <div class="card-float" style="right:6%;top:14%"><div class="label" style="font-size:10px;margin-bottom:8px">Living · Floor lamp</div><h5>Halo Glow Bulb</h5><div class="muted">On · Warm 2700K · 80%</div><div class="row"><span class="price">$39</span><a class="pill sm hot" style="padding:8px 14px;font-size:13px">Buy now</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:40px">
+    <div class="wrap">
+      <div class="grid4" style="margin-bottom:72px">
+        <div class="spec"><b>19</b><span style="color:var(--ash)">devices live</span></div>
+        <div class="spec"><b>5</b><span style="color:var(--ash)">rooms</span></div>
+        <div class="spec"><b>60fps</b><span style="color:var(--ash)">real-time 3D</span></div>
+        <div class="spec"><b>1-tap</b><span style="color:var(--ash)">checkout</span></div>
+      </div>
+      <div class="sechead"><h2>Best sellers</h2><a class="ghost" style="color:var(--ember)">All devices →</a></div>
+      <div class="grid3">
+        <div class="product"><div class="ph"><span class="badge">-20%</span><div class="dev-bulb"></div></div><h4>Halo Glow Bulb</h4><p>Warm to daylight, follows the sun.</p><div class="buy"><span class="price">$39</span><a class="pill sm out">Try in 3D</a></div></div>
+        <div class="product"><div class="ph"><div class="dev-thermo">21°</div></div><h4>Halo Climate</h4><p>Learns your evenings in a week.</p><div class="buy"><span class="price">$189</span><a class="pill sm out">Try in 3D</a></div></div>
+        <div class="product"><div class="ph"><span class="badge">NEW</span><div class="dev-speaker"></div></div><h4>Halo Sound One</h4><p>Room-filling sound, one tap.</p><div class="buy"><span class="price">$249</span><a class="pill sm out">Try in 3D</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sechead"><h2>Shop by room</h2></div>
+      <div class="grid4">
+        <div class="room" style="border:1px solid var(--line)"><div class="win" style="background:linear-gradient(180deg,#0c1430,#1d2a55 60%,#3a3f6b)"></div><div class="floor"></div><div class="sofa"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:36%;right:22%"></div><div class="name">LIVING</div></div>
+        <div class="room" style="border:1px solid var(--line)"><div class="win" style="background:linear-gradient(180deg,#f0a868,#f6c98e 55%,#fbe3c0)"></div><div class="floor"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:60%;left:30%"></div><div class="name">KITCHEN</div></div>
+        <div class="room" style="border:1px solid var(--line)"><div class="win" style="background:linear-gradient(180deg,#0c1430,#1d2a55 60%,#3a3f6b)"></div><div class="floor"></div><div class="sofa" style="height:20%"></div><div class="glow"></div><div class="beacon" style="top:50%;right:30%"></div><div class="name">BEDROOM</div></div>
+        <div class="room" style="border:1px solid var(--line)"><div class="win" style="background:linear-gradient(180deg,#8fb8de,#cfe0ee 70%,#e8eef2)"></div><div class="floor"></div><div class="lamp"></div><div class="glow"></div><div class="beacon" style="top:44%;left:58%"></div><div class="name">BATHROOM</div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer><div class="wrap cols"><div><div style="color:#fff;font-weight:800;font-size:18px;margin-bottom:12px">HALOHOME</div><p>Your home. Upgraded live.</p></div><div><h6 style="color:#fff">Shop</h6><ul><li>Lighting</li><li>Climate</li><li>Sound</li></ul></div><div><h6 style="color:#fff">Rooms</h6><ul><li>Living</li><li>Kitchen</li><li>Bedroom</li></ul></div><div><h6 style="color:#fff">Help</h6><ul><li>Setup</li><li>Shipping</li><li>Returns</li></ul></div></div></footer>
+</div>
+
+<script>
+  document.querySelectorAll('.switcher button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.switcher button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.dir').forEach(d => d.classList.toggle('on', d.id === b.dataset.d));
+    window.scrollTo(0, 0);
+  });
+</script>
+</body>
+</html>

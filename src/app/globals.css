@@ -1,5 +1,80 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------
+   HaloHome storefront tokens: see DESIGN.md.
+   New names only: Tailwind's default fonts, radii and shadows are not
+   overridden, so the 3D loft HUD renders exactly as before.
+   ------------------------------------------------------------------ */
+@theme {
+  /* Color */
+  --color-charcoal: #111318;
+  --color-ink: #0d0e11;
+  --color-panel: #1a1c22;
+  --color-steel: #2a2b30;
+  --color-cream: #f9f8f7;
+  --color-paper: #ffffff;
+  --color-mist: #f1f0ed;
+  --color-fog: #ececec;
+  --color-graphite: #696765;
+  --color-stone: #8e8d92;
+  --color-amber: #ffaa62;
+  --color-amber-deep: #a2561a;
+  --color-amber-glow: rgba(255, 170, 98, 0.22);
+  --color-success: #3f7a4f;
+  --color-error: #b4432f;
+
+  /* Fonts: font-brand for the storefront; font-mono for prices and readouts */
+  --font-brand: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale (size / line height / tracking / weight) */
+  --text-label: 11px;
+  --text-label--line-height: 14px;
+  --text-label--letter-spacing: 0.14em;
+  --text-label--font-weight: 600;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 22px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-title--letter-spacing: -0.005em;
+  --text-title--font-weight: 500;
+  --text-subheading: 28px;
+  --text-subheading--line-height: 36px;
+  --text-subheading--letter-spacing: -0.01em;
+  --text-heading-sm: 44px;
+  --text-heading-sm--line-height: 48px;
+  --text-heading-sm--letter-spacing: -0.015em;
+  --text-heading-sm--font-weight: 300;
+  --text-heading: clamp(40px, 5vw, 56px);
+  --text-heading--line-height: 1;
+  --text-heading--letter-spacing: -0.016em;
+  --text-heading--font-weight: 300;
+  --text-display: clamp(56px, 8vw, 104px);
+  --text-display--line-height: 0.96;
+  --text-display--letter-spacing: -0.022em;
+  --text-display--font-weight: 300;
+
+  /* Shape */
+  --radius-tag: 4px;
+  --radius-image: 8px;
+  --radius-card: 12px;
+  --radius-stage: 20px;
+  --shadow-soft: 0 2px 12px rgba(0, 0, 0, 0.05);
+  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.08);
+
+  /* Layout */
+  --container-page: 1280px;
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
 :root,
 [data-mood="day"] {
   --matte-surface: rgba(22, 26, 33, 0.46);
