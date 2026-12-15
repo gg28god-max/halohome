@@ -15,9 +15,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HaloHome — 3D Spatial Smart Home",
+  title: {
+    default: "HaloHome — Smart home, tried at home",
+    template: "%s · HaloHome",
+  },
   description:
-    "Interactive 3D Brooklyn loft digital twin with Clear Matte spatial smart-home controls, live telemetry, and automation scenes.",
+    "Walk through a real 3D loft, try every smart device, and keep only what fits how you live.",
 };
 
 export default function RootLayout({

@@ -110,12 +110,18 @@ body {
   width: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden;
   background-color: #111318;
   color: var(--matte-text);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* The 3D loft owns the whole viewport: no page scroll while it is open.
+   Storefront pages scroll normally. */
+html:has(.loft-root),
+body:has(.loft-root) {
+  overflow: hidden;
 }
 
 /* Clear Matte Spatial HUD Material */

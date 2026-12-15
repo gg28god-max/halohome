@@ -1,0 +1,132 @@
+/**
+ * Storefront building blocks (DESIGN.md §6). Skeleton versions: structure and
+ * tokens are final, visual polish comes page by page in step 5.
+ */
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { formatPrice, loftHref, type Product } from "@/lib/catalog";
+
+export function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`mx-auto w-full max-w-page px-5 md:px-10 ${className}`}>{children}</div>;
+}
+
+export function Label({ children, onDark = false }: { children: ReactNode; onDark?: boolean }) {
+  return (
+    <p className={`text-label uppercase ${onDark ? "text-amber" : "text-amber-deep"}`}>{children}</p>
+  );
+}
+
+type PillVariant = "primary" | "secondary";
+
+export function PillLink({
+  href,
+  children,
+  variant = "primary",
+  onDark = false,
+}: {
+  href: string;
+  children: ReactNode;
+  variant?: PillVariant;
+  onDark?: boolean;
+}) {
+  const styles = {
+    primary: onDark ? "bg-paper text-ink hover:bg-cream" : "bg-ink text-paper hover:bg-panel",
+    secondary: onDark
+      ? "border border-white/30 text-paper hover:border-white/60"
+      : "border border-ink/20 text-ink hover:border-ink/50",
+  }[variant];
+  return (
+    <Link
+      href={href}
+      className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-[15px] font-medium transition duration-200 ease-out-soft hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 ${
+        onDark ? "focus-visible:outline-amber" : "focus-visible:outline-amber-deep"
+      } ${styles}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="text-body-sm font-medium underline decoration-1 underline-offset-4 hover:decoration-2">
+      {children}
+    </Link>
+  );
+}
+
+/** Dark band that opens most pages. */
+export function DarkHero({
+  label,
+  title,
+  lede,
+  children,
+}: {
+  label: string;
+  title: string;
+  lede?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="bg-charcoal text-paper">
+      <Container className="py-20 md:py-28">
+        <Label onDark>{label}</Label>
+        <h1 className="mt-5 max-w-4xl text-display">{title}</h1>
+        {lede && <p className="mt-6 max-w-[34rem] text-body-lg text-stone">{lede}</p>}
+        {children && <div className="mt-9 flex flex-wrap gap-3">{children}</div>}
+      </Container>
+    </section>
+  );
+}
+
+export function SectionHead({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <div className="mb-10 flex items-end justify-between gap-6">
+      <h2 className="text-heading">{title}</h2>
+      {action}
+    </div>
+  );
+}
+
+export function ProductCard({ product }: { product: Product }) {
+  return (
+    <article className="group">
+      <Link href={`/shop/${product.slug}`} className="block">
+        {/* Image well: device render goes here (step 4 renders) */}
+        <div className="mb-4 grid aspect-square place-items-center rounded-image bg-mist transition duration-200 group-hover:shadow-soft">
+          <span className="text-caption text-graphite">Render</span>
+        </div>
+        <h3 className="text-[17px] font-medium">{product.name}</h3>
+      </Link>
+      <p className="mt-1 text-body-sm text-graphite">{product.tagline}</p>
+      <div className="mt-3 flex items-center justify-between">
+        <span className="font-mono text-body-sm">{formatPrice(product.price)}</span>
+        <TextLink href={loftHref(product)}>Try in loft →</TextLink>
+      </div>
+    </article>
+  );
+}
+
+export function ProductGrid({ products }: { products: Product[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      {products.map((p) => (
+        <ProductCard key={p.slug} product={p} />
+      ))}
+    </div>
+  );
+}
+
+/** Marks what a skeleton page will contain once it is designed (step 5). */
+export function ComingNext({ items }: { items: string[] }) {
+  return (
+    <div className="rounded-card border border-dashed border-ink/20 p-6">
+      <p className="text-label uppercase text-graphite">Designed in step 5</p>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-body-sm text-graphite">
+        {items.map((i) => (
+          <li key={i}>{i}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
