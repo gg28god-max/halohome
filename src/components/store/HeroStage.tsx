@@ -6,10 +6,9 @@
  * hovering a device in the loft.
  */
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
-import { LOFT_IMAGES, formatPrice, getProduct, loftHref, roomById } from "@/lib/catalog";
-import { Beacon } from "./ui";
+import { LOFT_IMAGES, getProduct, loftHref, roomById } from "@/lib/catalog";
+import { Beacon, DeviceCard, SmallPillLink } from "./ui";
 
 /** Positions are % of the 16:8 frame (the 16:9 render is cropped top and bottom). */
 const SPOTS = [
@@ -50,24 +49,15 @@ export function HeroStage() {
       ))}
 
       {/* Device card: the shopping version of the loft's hover card */}
-      <div
+      <DeviceCard
         key={spot.slug}
-        className="halo-card-anim absolute bottom-4 left-4 right-4 rounded-card border border-white/12 bg-panel/80 p-4 text-paper backdrop-blur-md sm:right-auto sm:bottom-6 sm:left-6 sm:w-[260px]"
+        label={`${roomById(product.rooms[0]).name} · Light`}
+        name={product.name}
+        state={spot.state}
+        price={product.price}
+        action={<SmallPillLink href={loftHref(product)}>Try in loft</SmallPillLink>}
+        className="halo-card-anim absolute bottom-4 left-4 right-4 sm:right-auto sm:bottom-6 sm:left-6 sm:w-[260px]"
       >
-        <p className="text-label uppercase text-amber">
-          {roomById(product.rooms[0]).name} · Light
-        </p>
-        <p className="mt-1.5 text-[15px] font-medium">{product.name}</p>
-        <p className="mt-1 font-mono text-caption text-stone">{spot.state}</p>
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <span className="font-mono text-body-sm">{formatPrice(product.price)}</span>
-          <Link
-            href={loftHref(product)}
-            className="rounded-full bg-paper px-4 py-2 text-caption font-medium text-ink transition duration-200 hover:bg-cream"
-          >
-            Try in loft
-          </Link>
-        </div>
         {/* Small screens have no beacons: let people step through devices here */}
         <div className="mt-3 flex gap-1.5 sm:hidden" role="group" aria-label="Choose a device">
           {SPOTS.map((s, i) => (
@@ -81,7 +71,7 @@ export function HeroStage() {
             />
           ))}
         </div>
-      </div>
+      </DeviceCard>
     </div>
   );
 }

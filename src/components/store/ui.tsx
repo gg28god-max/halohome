@@ -177,3 +177,51 @@ export function Beacon({ active = true }: { active?: boolean }) {
     </span>
   );
 }
+
+/** The shopping version of the loft's hover card (DESIGN.md §6 "Device card"). */
+export function DeviceCard({
+  label,
+  name,
+  state,
+  price,
+  action,
+  children,
+  className = "",
+}: {
+  label: string;
+  name: string;
+  state: string;
+  price: number;
+  action?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`rounded-card border border-white/12 bg-panel/80 p-4 text-paper backdrop-blur-md ${className}`}>
+      <p className="text-label uppercase text-amber">{label}</p>
+      <p className="mt-1.5 text-[15px] font-medium">{name}</p>
+      <p className="mt-1 font-mono text-caption text-stone">{state}</p>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <span className="font-mono text-body-sm">{formatPrice(price)}</span>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Small white pill used inside device cards. */
+export function SmallPillLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="rounded-full bg-paper px-4 py-2 text-caption font-medium text-ink transition duration-200 hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+    >
+      {children}
+    </Link>
+  );
+}
+
+export function Tag({ children }: { children: ReactNode }) {
+  return <span className="inline-block rounded-tag bg-mist px-2.5 py-1 text-caption font-medium text-graphite">{children}</span>;
+}
