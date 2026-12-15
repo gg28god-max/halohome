@@ -3,10 +3,12 @@ import Link from "next/link";
 import { LOFT_IMAGES, PRODUCTS, ROOMS, SCENES, roomImage, sceneImage } from "@/lib/catalog";
 import { ComingNext, Container, DarkHero, Label, PillLink, ProductGrid, SectionHead, TextLink } from "@/components/store/ui";
 
-const FEATURED = ["linen-floor-lamp", "halo-smart-thermostat", "halo-arc-soundbar"];
+const FEATURED = ["halo-arc-soundbar", "halo-bot-s9", "motorized-roller-shades"];
 
 export default function HomePage() {
-  const featured = PRODUCTS.filter((p) => FEATURED.includes(p.slug)).slice(0, 3);
+  const featured = FEATURED.map((slug) =>
+    PRODUCTS.find((p) => p.slug === slug)
+  ).filter((p): p is (typeof PRODUCTS)[number] => Boolean(p));
   return (
     <>
       <DarkHero
