@@ -47,7 +47,7 @@ export default function HomePage() {
             </div>
           </div>
           <HeroStage />
-          <p className="mt-5 font-mono text-caption text-stone">
+          <p className="mt-5 tabular-nums text-caption text-stone">
             {PRODUCTS.length} devices · {ROOMS.length} rooms · {SCENES.length} scenes · all of them switched on
           </p>
         </Container>
@@ -84,7 +84,7 @@ export default function HomePage() {
                   <Beacon />
                 </span>
                 <span className="relative text-body font-medium">{r.name}</span>
-                <span className="relative mt-0.5 font-mono text-caption text-paper/70">
+                <span className="relative mt-0.5 tabular-nums text-caption text-paper/70">
                   {productsInRoom(r.id).length} devices
                 </span>
               </Link>
@@ -144,7 +144,7 @@ export default function HomePage() {
                     <h3 className="text-title">{s.name}</h3>
                     <p className="mt-1 text-body-sm text-stone">{s.tagline}</p>
                   </div>
-                  <span className="mt-1.5 shrink-0 font-mono text-caption text-amber">{s.products.length} devices</span>
+                  <span className="mt-1.5 shrink-0 tabular-nums text-caption text-amber">{s.products.length} devices</span>
                 </div>
               </Link>
             ))}
@@ -172,7 +172,7 @@ export default function HomePage() {
             <div className="mt-10 space-y-4">
               {STEPS.map((step, i) => (
                 <Reveal key={step.title} delay={i * 80} className="rounded-card border border-fog bg-paper p-7">
-                  <p className="font-mono text-caption text-amber-deep">0{i + 1}</p>
+                  <p className="tabular-nums text-caption text-amber-deep">0{i + 1}</p>
                   <h3 className="mt-2 text-title">{step.title}</h3>
                   <p className="mt-1.5 text-body text-graphite">{step.body}</p>
                 </Reveal>

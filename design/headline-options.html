@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HaloHome · Headline options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111318; color: #fff; font-family: "Host Grotesk", sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 40px; }
+  .intro { padding: 40px 0 0; color: #8e8d92; font-size: 15px; }
+  .opt { padding: 56px 0 64px; border-bottom: 1px solid #2a2b30; }
+  .tag { margin-bottom: 28px; font-size: 13px; color: #8e8d92; }
+  .tag b { color: #fff; font-weight: 500; }
+  .label { color: #ffaa62; text-transform: uppercase; font-size: 11px; letter-spacing: .14em; font-weight: 600; }
+  h1 { margin-top: 20px; max-width: 1100px; }
+  h2 { margin-top: 40px; font-size: 40px; }
+  .row { margin-top: 36px; display: flex; gap: 48px; align-items: flex-start; }
+  .lede { color: #8e8d92; font-size: 18px; line-height: 1.55; max-width: 30rem; }
+
+  /* Now */
+  .now h1 { font-size: clamp(56px, 8vw, 104px); line-height: .98; font-weight: 400; letter-spacing: -0.045em; }
+  .now h2 { font-weight: 400; letter-spacing: -0.035em; }
+
+  /* 1 — Label in capitals, large */
+  .o1 h1 { font-size: clamp(44px, 6.4vw, 84px); line-height: 1; font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase; }
+  .o1 h2 { font-size: 32px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* 2 — Same weight and open spacing, normal case */
+  .o2 h1 { font-size: clamp(56px, 7.6vw, 96px); line-height: 1; font-weight: 600; letter-spacing: -0.01em; }
+  .o2 h2 { font-weight: 600; letter-spacing: 0; }
+
+  /* 3 — Medium weight, open spacing, capitals, smaller */
+  .o3 h1 { font-size: clamp(40px, 5.2vw, 68px); line-height: 1.05; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+  .o3 h2 { font-size: 28px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="intro">Same font (Host Grotesk). Each version takes more from the <span style="color:#ffaa62;font-weight:600;letter-spacing:.14em;font-size:12px">LIVING STUDIO · LIGHT</span> label: its weight, its spacing, its capitals.</p>
+
+    <section class="opt now">
+      <p class="tag"><b>Now</b> · thin-ish, tightly squeezed</p>
+      <p class="label">Smart home, tried at home</p>
+      <h1>Try your home before you buy it.</h1>
+      <h2>Start with the light.</h2>
+    </section>
+
+    <section class="opt o1">
+      <p class="tag"><b>1 · Label, but big</b> · semi-bold, capitals, normal spacing</p>
+      <p class="label">Smart home, tried at home</p>
+      <h1>Try your home before you buy it.</h1>
+      <h2>Start with the light.</h2>
+    </section>
+
+    <section class="opt o2">
+      <p class="tag"><b>2 · Label weight, normal case</b> · semi-bold, open spacing, sentence case</p>
+      <p class="label">Smart home, tried at home</p>
+      <h1>Try your home before you buy it.</h1>
+      <h2>Start with the light.</h2>
+    </section>
+
+    <section class="opt o3">
+      <p class="tag"><b>3 · Spaced capitals</b> · medium weight, wide spacing like the label, a bit smaller</p>
+      <p class="label">Smart home, tried at home</p>
+      <h1>Try your home before you buy it.</h1>
+      <h2>Start with the light.</h2>
+    </section>
+  </div>
+</body>
+</html>

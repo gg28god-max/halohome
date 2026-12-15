@@ -17,7 +17,7 @@ The site has two layers that must feel like one place:
 
 1. **The loft is the hero.** Every page leads to trying a device in the loft, and the loft leads back to buying it.
 2. **Light comes from the devices.** The interface stays nearly colorless. Amber appears where something is *on*, *selected* or *clickable*, like a lamp in a dark room.
-3. **Whisper, don't shout.** Big headlines in a light weight, no bold display type, no gradients on text, no sale banners screaming.
+3. **Whisper, don't shout.** Big headlines in a regular weight with tight tracking, no bold display type, no gradients on text, no sale banners screaming.
 4. **Dark to arrive, light to decide.** Dark sections inspire, and cream sections explain. Bag and checkout are always light, because forms and prices read best there.
 5. **Fast first.** The 3D loft loads only on `/loft` or when the user asks for it. Every other page uses still renders.
 
@@ -63,10 +63,11 @@ The site has two layers that must feel like one place:
 
 **Families**
 
-- **Inter** (`font-brand`, already loaded by `next/font`) for everything on the storefront, with `font-feature-settings: "ss01", "cv11", "tnum"`.
-- **JetBrains Mono** (`font-mono`, already loaded) for prices, specs, order numbers and device readouts such as `21°`, `2700K` or `80%`.
+- **Host Grotesk** (`font-brand`, loaded by `next/font`) for everything on the storefront: headlines, text, labels, prices and readouts. A free Swiss-style grotesk, chosen (Dec 2026) as the closest free match to Neue Haas Grotesk, which real hardware stores such as Shopify and Elektron use.
+- **Numbers** (prices, specs, order numbers, readouts such as `21°`, `2700K`, `80%`) use Host Grotesk with even-width digits (`tabular-nums`). **No monospace font on the storefront.**
+- The 3D loft HUD keeps its own fonts (system font, plus JetBrains Mono as `font-mono`).
 
-**Weights:** 300 for display text (44px and up), 400 for body, 500 for subheadings, buttons and nav, 600 for the wordmark only. Never 700+ on headlines.
+**Weights:** 400 for headlines (44px and up) with tight negative tracking, 400 for body, 500 for titles, buttons and nav, 600 for labels and the wordmark. Never 700+ on headlines.
 
 ### Scale
 
@@ -77,11 +78,11 @@ The site has two layers that must feel like one place:
 | body-sm | 14 / 22 | 0 | 400 | `--text-body-sm` |
 | body | 16 / 24 | 0 | 400 | `--text-body` |
 | body-lg | 18 / 28 | 0 | 400 | `--text-body-lg` |
-| title | 22 / 28 | -0.005em | 500 | `--text-title` |
-| subheading | 28 / 36 | -0.01em | 400 | `--text-subheading` |
-| heading-sm | 44 / 48 | -0.015em | 300 | `--text-heading-sm` |
-| heading | 56 / 56 | -0.016em | 300 | `--text-heading` |
-| display | 104 / 100 | -0.022em | 300 | `--text-display` |
+| title | 22 / 28 | -0.01em | 500 | `--text-title` |
+| subheading | 28 / 36 | -0.02em | 400 | `--text-subheading` |
+| heading-sm | 44 / 48 | -0.03em | 400 | `--text-heading-sm` |
+| heading | 56 / 56 | -0.035em | 400 | `--text-heading` |
+| display | 104 / 102 | -0.045em | 400 | `--text-display` |
 
 - Mobile: display scales to 56px and heading to 40px (use `clamp()`).
 - Body lines are 60–75 characters at most (`max-width: 34rem` for lede paragraphs).
@@ -151,7 +152,7 @@ Panel background, 40px high, label style, white at 80% opacity, centered. One am
 ### Product card
 - **Image well:** mist background, 8px radius, square, with a device render inside.
 - **Text:** name (17px, 500), one-line benefit (14px, graphite).
-- **Price row:** price (mono 14px) on the left, "Try in loft →" text link on the right.
+- **Price row:** price (14px, tabular figures) on the left, "Try in loft →" text link on the right.
 - **No border.** Soft shadow on hover only.
 
 ### Device card (in the loft and on renders)
@@ -159,7 +160,7 @@ Panel background, 40px high, label style, white at 80% opacity, centered. One am
 - **Content:**
   - amber label (room · fixture);
   - device name (15px, 500);
-  - a live state readout in mono (`On · 2700K · 80%`);
+  - a live state readout in stone, tabular figures (`On · 2700K · 80%`);
   - a price row with a white "Add to bag" small pill.
 - **Placement:** this is the shopping version of the existing loft hover card. It keeps the existing beacons and close-up cameras.
 
@@ -167,7 +168,7 @@ Panel background, 40px high, label style, white at 80% opacity, centered. One am
 Dark panel with the scene name (Morning, Work, Cinema, Hosting, Goodnight, Away), device count, a short summary, and an amber toggle. It is used to sell bundles ("Get the Cinema scene").
 
 ### Feature card
-Paper background on cream, 1px fog border, 12px radius, 28px padding. Mono step number in amber deep, title (22px, 500), body (16px, graphite).
+Paper background on cream, 1px fog border, 12px radius, 28px padding. Step number in amber deep, title (22px, 500), body (16px, graphite).
 
 ### Input
 - **Style:** paper background, 1px fog border, 8px radius, 48px high, 16px text.
@@ -180,11 +181,11 @@ Mist background, graphite 12px / 500 text, 4px radius, padding 4px 10px. Used fo
 
 ### Bag drawer
 - **Panel:** slides from the right, 440px wide, paper background, 12px radius on the left corners, with the lift shadow.
-- **Lines:** each has a thumbnail, name, mono price and a quantity stepper.
+- **Lines:** each has a thumbnail, name, price and a quantity stepper.
 - **Bottom of the panel:** a "My setup" suggestion ("You tried 3 more devices in the loft"), the subtotal, and a full-width ink "Checkout" pill.
 
 ### Find-your-setup quiz
-50/50 split: a loft render on the left, a cream panel on the right. Amber deep label, a 44px / 300 question, and four option rows (mist fill, 8px radius, selected = 1px amber deep border plus a check). The result is a recommended room kit.
+50/50 split: a loft render on the left, a cream panel on the right. Amber deep label, a 44px / 400 question, and four option rows (mist fill, 8px radius, selected = 1px amber deep border plus a check). The result is a recommended room kit.
 
 ### Footer
 Charcoal background. Wordmark plus a one-line promise, then three link columns (Shop, Rooms, Help) in stone. Steel hairlines. A newsletter input with a white-on-transparent style.
@@ -253,10 +254,10 @@ Home ──► Room or Product ──► "Try in loft" ──► Loft (focused o
 - **Bag:** visible everywhere, including on top of the loft.
 
 ### Product page layout
-1. **Hero:** dark band with a device render (left) and a buy box (right): label, name in 56px / 300, one-line benefit, mono price, variant chips, "Add to bag" primary pill, "Try in loft" secondary pill.
+1. **Hero:** dark band with a device render (left) and a buy box (right): label, name in 56px / 400, one-line benefit, price, variant chips, "Add to bag" primary pill, "Try in loft" secondary pill.
 2. **What it does:** 3 feature cards.
 3. **In the room:** a render from the loft with the device card on top.
-4. **Specs:** a two-column table, labels in graphite, values in mono.
+4. **Specs:** a two-column table, labels in graphite, values in tabular figures.
 5. **Works with:** scene cards that include this device.
 
 ---
@@ -264,10 +265,10 @@ Home ──► Room or Product ──► "Try in loft" ──► Loft (focused o
 ## 10. Do and don't
 
 **Do**
-- Use weight 300 for every headline of 44px and up.
+- Use weight 400 with tight tracking for every headline of 44px and up.
 - Alternate dark and light sections, starting dark.
 - Keep amber for state, labels, links and focus, at 5% of the screen or less.
-- Use mono for every price and live readout.
+- Use tabular figures (`tabular-nums`) for every price and live readout. Never a monospace font on the storefront.
 - Show devices switched on, in a room.
 - Use cream for light sections and paper for cards on them.
 
@@ -288,7 +289,7 @@ The values above are in the `@theme` block of `src/app/globals.css`. Pages use t
 | Kind | Tailwind classes |
 |---|---|
 | Color | `bg-charcoal`, `bg-cream`, `bg-paper`, `bg-mist`, `text-ink`, `text-graphite`, `text-stone`, `text-amber`, `text-amber-deep`, `border-fog`, `border-steel`, `text-success`, `text-error` |
-| Font | `font-brand` (Inter, the storefront font), `font-mono` (JetBrains Mono) |
+| Font | `font-brand` (Host Grotesk, the storefront font); `font-mono` (JetBrains Mono) is for the loft HUD only |
 | Type | `text-label`, `text-caption`, `text-body-sm`, `text-body`, `text-body-lg`, `text-title`, `text-subheading`, `text-heading-sm`, `text-heading`, `text-display` (each sets size, line height and, where listed, tracking and weight) |
 | Radius | `rounded-tag` 4px, `rounded-image` 8px, `rounded-card` 12px, `rounded-stage` 20px, `rounded-full` for pills |
 | Shadow | `shadow-soft`, `shadow-lift` |
@@ -298,7 +299,7 @@ The values above are in the `@theme` block of `src/app/globals.css`. Pages use t
 Notes on how the tokens were applied:
 
 - **New names only.** Tailwind's default font, radius and shadow scales are not overridden, so the 3D loft HUD renders exactly as before.
-- **The loft HUD uses the system font** (Segoe UI on Windows), because `font-sans` was never pointed at Inter. The storefront uses `font-brand`. Switching the HUD to Inter as well is a separate, optional change.
+- **The loft HUD uses the system font** (Segoe UI on Windows), because `font-sans` was never pointed at a brand font. The storefront uses `font-brand`. Switching the HUD to Host Grotesk as well is a separate, optional change.
 - **JetBrains Mono** is loaded in `layout.tsx` as `--font-jetbrains-mono`. `font-mono` points at it, in the HUD too, unchanged.
 - **Display and heading sizes** use `clamp()`, so they shrink on mobile on their own.
 

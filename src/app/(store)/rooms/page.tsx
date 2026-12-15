@@ -25,7 +25,7 @@ export default function RoomsPage() {
               </div>
               <h2 className="text-title">{r.name}</h2>
               <p className="mt-1 text-body-sm text-graphite">{r.tagline}</p>
-              <p className="mt-4 font-mono text-caption text-amber-deep">{productsInRoom(r.id).length} devices</p>
+              <p className="mt-4 tabular-nums text-caption text-amber-deep">{productsInRoom(r.id).length} devices</p>
             </Link>
           ))}
         </Container>

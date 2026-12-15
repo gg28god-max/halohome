@@ -36,7 +36,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               </Link>
             ))}
           </nav>
-          <p className="mb-8 font-mono text-caption text-graphite">{products.length} devices</p>
+          <p className="mb-8 tabular-nums text-caption text-graphite">{products.length} devices</p>
           <ProductGrid products={products} />
         </Container>
       </section>

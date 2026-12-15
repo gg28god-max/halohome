@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Host_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+/** Storefront typeface (DESIGN.md §3) */
+const hostGrotesk = Host_Grotesk({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-host-grotesk",
   display: "swap",
 });
 
@@ -29,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${hostGrotesk.variable} ${jetbrainsMono.variable}`}>
       <body className="font-sans antialiased selection:bg-white/20 selection:text-white">
         {children}
       </body>

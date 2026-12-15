@@ -26,7 +26,7 @@ export default async function RoomPage({ params }: Params) {
       </DarkHero>
       <section className="py-16 md:py-20">
         <Container>
-          <p className="mb-8 font-mono text-caption text-graphite">{products.length} devices in the {room.name}</p>
+          <p className="mb-8 tabular-nums text-caption text-graphite">{products.length} devices in the {room.name}</p>
           <ProductGrid products={products} />
         </Container>
       </section>

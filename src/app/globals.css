@@ -23,8 +23,9 @@
   --color-success: #3f7a4f;
   --color-error: #b4432f;
 
-  /* Fonts: font-brand for the storefront; font-mono for prices and readouts */
-  --font-brand: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Fonts: font-brand (Host Grotesk) for the storefront, numbers use tabular-nums.
+     font-mono stays for the 3D loft HUD only. */
+  --font-brand: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Type scale (size / line height / tracking / weight) */
@@ -42,23 +43,23 @@
   --text-body-lg--line-height: 28px;
   --text-title: 22px;
   --text-title--line-height: 28px;
-  --text-title--letter-spacing: -0.005em;
+  --text-title--letter-spacing: -0.01em;
   --text-title--font-weight: 500;
   --text-subheading: 28px;
   --text-subheading--line-height: 36px;
-  --text-subheading--letter-spacing: -0.01em;
+  --text-subheading--letter-spacing: -0.02em;
   --text-heading-sm: 44px;
   --text-heading-sm--line-height: 48px;
-  --text-heading-sm--letter-spacing: -0.015em;
-  --text-heading-sm--font-weight: 300;
+  --text-heading-sm--letter-spacing: -0.03em;
+  --text-heading-sm--font-weight: 400;
   --text-heading: clamp(40px, 5vw, 56px);
   --text-heading--line-height: 1;
-  --text-heading--letter-spacing: -0.016em;
-  --text-heading--font-weight: 300;
+  --text-heading--letter-spacing: -0.035em;
+  --text-heading--font-weight: 400;
   --text-display: clamp(56px, 8vw, 104px);
-  --text-display--line-height: 0.96;
-  --text-display--letter-spacing: -0.022em;
-  --text-display--font-weight: 300;
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.045em;
+  --text-display--font-weight: 400;
 
   /* Shape */
   --radius-tag: 4px;

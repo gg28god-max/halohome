@@ -133,7 +133,7 @@ export function ProductCard({ product }: { product: Product }) {
       </Link>
       <p className="mt-1 text-body-sm text-graphite">{product.tagline}</p>
       <div className="mt-3 flex items-center justify-between">
-        <span className="font-mono text-body-sm">{formatPrice(product.price)}</span>
+        <span className="tabular-nums text-body-sm">{formatPrice(product.price)}</span>
         <TextLink href={loftHref(product)}>Try in loft →</TextLink>
       </div>
     </article>
@@ -200,9 +200,9 @@ export function DeviceCard({
     <div className={`rounded-card border border-white/12 bg-panel/80 p-4 text-paper backdrop-blur-md ${className}`}>
       <p className="text-label uppercase text-amber">{label}</p>
       <p className="mt-1.5 text-[15px] font-medium">{name}</p>
-      <p className="mt-1 font-mono text-caption text-stone">{state}</p>
+      <p className="mt-1 tabular-nums text-caption text-stone">{state}</p>
       <div className="mt-4 flex items-center justify-between gap-3">
-        <span className="font-mono text-body-sm">{formatPrice(price)}</span>
+        <span className="tabular-nums text-body-sm">{formatPrice(price)}</span>
         {action}
       </div>
       {children}

@@ -88,7 +88,7 @@ export default async function ProductPage({ params }: Params) {
               </Label>
               <h1 className="mt-4 text-heading">{product.name}</h1>
               <p className="mt-4 max-w-[30rem] text-body-lg text-stone">{product.tagline}</p>
-              <p className="mt-6 font-mono text-subheading">{formatPrice(product.price)}</p>
+              <p className="mt-6 tabular-nums text-subheading">{formatPrice(product.price)}</p>
 
               <div className="mt-8">
                 <VariantChips variants={details.variants} onDark />
@@ -103,7 +103,7 @@ export default async function ProductPage({ params }: Params) {
                 <li>Free shipping on room kits</li>
                 <li>Works with Halo Hub and every HaloHome scene</li>
                 <li>
-                  Right now in the loft: <span className="font-mono text-amber">{details.state}</span>
+                  Right now in the loft: <span className="tabular-nums text-amber">{details.state}</span>
                 </li>
               </ul>
             </div>
@@ -121,7 +121,7 @@ export default async function ProductPage({ params }: Params) {
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {details.features.map((f, i) => (
               <Reveal key={f.title} delay={i * 80} className="rounded-card border border-fog bg-cream p-7">
-                <p className="font-mono text-caption text-amber-deep">0{i + 1}</p>
+                <p className="tabular-nums text-caption text-amber-deep">0{i + 1}</p>
                 <h3 className="mt-2 text-title">{f.title}</h3>
                 <p className="mt-1.5 text-body text-graphite">{f.body}</p>
               </Reveal>
@@ -134,7 +134,7 @@ export default async function ProductPage({ params }: Params) {
               {details.specs.map(([label, value]) => (
                 <div key={label} className="grid grid-cols-2 gap-4 py-3.5">
                   <dt className="text-body-sm text-graphite">{label}</dt>
-                  <dd className="font-mono text-body-sm">{value}</dd>
+                  <dd className="tabular-nums text-body-sm">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -206,7 +206,7 @@ export default async function ProductPage({ params }: Params) {
                       <h3 className="text-title">{s.name}</h3>
                       <p className="mt-1 text-body-sm text-stone">{s.tagline}</p>
                     </div>
-                    <span className="mt-1.5 shrink-0 font-mono text-caption text-amber">{s.products.length} devices</span>
+                    <span className="mt-1.5 shrink-0 tabular-nums text-caption text-amber">{s.products.length} devices</span>
                   </div>
                 </Link>
               ))}
