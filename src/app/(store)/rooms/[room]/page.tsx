@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ROOMS, getRoom, productsInRoom } from "@/lib/catalog";
+import { ROOMS, getRoom, productsInRoom, roomImage, roomLoftHref } from "@/lib/catalog";
 import { Container, DarkHero, PillLink, ProductGrid } from "@/components/store/ui";
 
 type Params = { params: Promise<{ room: string }> };
@@ -21,8 +21,8 @@ export default async function RoomPage({ params }: Params) {
 
   return (
     <>
-      <DarkHero label="Room" title={room.name} lede={room.tagline}>
-        <PillLink href="/loft" onDark>Walk into this room</PillLink>
+      <DarkHero label="Room" title={room.name} lede={room.tagline} image={roomImage(room)}>
+        <PillLink href={roomLoftHref(room)} onDark>Walk into this room</PillLink>
       </DarkHero>
       <section className="py-16 md:py-20">
         <Container>

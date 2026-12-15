@@ -2,9 +2,10 @@
  * Storefront building blocks (DESIGN.md §6). Skeleton versions: structure and
  * tokens are final, visual polish comes page by page in step 5.
  */
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatPrice, loftHref, type Product } from "@/lib/catalog";
+import { formatPrice, loftHref, productImage, type Img, type Product } from "@/lib/catalog";
 
 export function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`mx-auto w-full max-w-page px-5 md:px-10 ${className}`}>{children}</div>;
@@ -61,11 +62,14 @@ export function DarkHero({
   title,
   lede,
   children,
+  image,
 }: {
   label: string;
   title: string;
   lede?: string;
   children?: ReactNode;
+  /** Wide loft render shown under the headline */
+  image?: Img;
 }) {
   return (
     <section className="bg-charcoal text-paper">
@@ -74,8 +78,31 @@ export function DarkHero({
         <h1 className="mt-5 max-w-4xl text-display">{title}</h1>
         {lede && <p className="mt-6 max-w-[34rem] text-body-lg text-stone">{lede}</p>}
         {children && <div className="mt-9 flex flex-wrap gap-3">{children}</div>}
+        {image && <Stage image={image} priority className="mt-14 aspect-[16/8]" />}
       </Container>
     </section>
+  );
+}
+
+/** A loft render in a rounded frame. */
+export function Stage({
+  image,
+  className = "",
+  priority = false,
+  sizes = "(min-width: 1280px) 1200px, 100vw",
+  children,
+}: {
+  image: Img;
+  className?: string;
+  priority?: boolean;
+  sizes?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={`relative overflow-hidden rounded-stage bg-panel ${className}`}>
+      <Image src={image.src} alt={image.alt} fill priority={priority} sizes={sizes} className="object-cover" />
+      {children}
+    </div>
   );
 }
 
@@ -92,9 +119,15 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="group">
       <Link href={`/shop/${product.slug}`} className="block">
-        {/* Image well: device render goes here (step 4 renders) */}
-        <div className="mb-4 grid aspect-square place-items-center rounded-image bg-mist transition duration-200 group-hover:shadow-soft">
-          <span className="text-caption text-graphite">Render</span>
+        {/* Close-up captured from the loft's device camera */}
+        <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-image bg-panel transition duration-200 group-hover:shadow-soft">
+          <Image
+            src={productImage(product).src}
+            alt={productImage(product).alt}
+            fill
+            sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition duration-500 ease-out-soft group-hover:scale-[1.03]"
+          />
         </div>
         <h3 className="text-[17px] font-medium">{product.name}</h3>
       </Link>

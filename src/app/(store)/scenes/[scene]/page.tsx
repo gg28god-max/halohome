@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SCENES, formatPrice, getScene, productsInScene } from "@/lib/catalog";
+import { SCENES, formatPrice, getScene, productsInScene, sceneImage } from "@/lib/catalog";
 import { Container, DarkHero, PillLink, ProductGrid } from "@/components/store/ui";
 
 type Params = { params: Promise<{ scene: string }> };
@@ -22,7 +22,7 @@ export default async function ScenePage({ params }: Params) {
 
   return (
     <>
-      <DarkHero label="Scene" title={scene.name} lede={scene.tagline}>
+      <DarkHero label="Scene" title={scene.name} lede={scene.tagline} image={sceneImage(scene)}>
         <PillLink href="/checkout" onDark>Get the {scene.name} kit · {formatPrice(total)}</PillLink>
         <PillLink href="/loft" onDark variant="secondary">Try it in the loft</PillLink>
       </DarkHero>

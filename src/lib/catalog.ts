@@ -120,8 +120,57 @@ export const productsInScene = (scene: Scene) =>
   scene.products.map(getProduct).filter((p): p is Product => Boolean(p));
 export const scenesWithProduct = (slug: string) => SCENES.filter((s) => s.products.includes(slug));
 
+/* ---------- images (public/images) ---------- */
+
+export interface Img {
+  src: string;
+  alt: string;
+}
+
+/** Close-up captured from the loft's device camera. */
+export const productImage = (p: Product): Img => ({
+  src: `/images/devices/${p.slug}.webp`,
+  alt: `${p.name} in the HaloHome loft`,
+});
+
+const ROOM_IMAGES: Record<RoomId, string> = {
+  studio: "/images/loft/living-studio.webp",
+  kitchen: "/images/loft/kitchen-bar.webp",
+  mezzanine: "/images/loft/mezzanine.webp",
+  entry: "/images/loft/entry.webp",
+  bathroom: "/images/loft/bathroom.webp",
+};
+
+export const roomImage = (room: Room): Img => ({
+  src: ROOM_IMAGES[room.id],
+  alt: `The ${room.name} in the HaloHome loft`,
+});
+
+const SCENE_IMAGES: Record<SmartSceneId, string> = {
+  morning: "/images/loft/kitchen-bar.webp",
+  work: "/images/loft/overhead.webp",
+  cinema: "/images/loft/living-studio.webp",
+  hosting: "/images/loft/overhead.webp",
+  goodnight: "/images/loft/mezzanine.webp",
+  away: "/images/loft/entry.webp",
+};
+
+export const sceneImage = (scene: Scene): Img => ({
+  src: SCENE_IMAGES[scene.slug],
+  alt: `The loft set to the ${scene.name} scene`,
+});
+
+export const LOFT_IMAGES = {
+  overhead: { src: "/images/loft/overhead.webp", alt: "Looking down over the living studio, kitchen and mezzanine" },
+  cutaway: { src: "/images/loft/cutaway.webp", alt: "Cutaway model of the whole HaloHome loft" },
+  soundCorner: { src: "/images/loft/sound-corner.webp", alt: "Speakers by the window in the living studio" },
+} satisfies Record<string, Img>;
+
 /** Link into the 3D loft focused on a device. */
 export const loftHref = (product: Product) => `/loft?device=${product.loftDevice}`;
+
+/** Link into the 3D loft starting in a room. */
+export const roomLoftHref = (room: Room) => `/loft?room=${room.id}`;
 
 export const formatPrice = (usd: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(usd);

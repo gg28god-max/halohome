@@ -7,10 +7,11 @@ import {
   getCategory,
   getProduct,
   loftHref,
+  productImage,
   roomById,
   scenesWithProduct,
 } from "@/lib/catalog";
-import { ComingNext, Container, Label, PillLink } from "@/components/store/ui";
+import { ComingNext, Container, Label, PillLink, Stage } from "@/components/store/ui";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -32,9 +33,7 @@ export default async function ProductPage({ params }: Params) {
     <>
       <section className="bg-charcoal text-paper">
         <Container className="grid items-center gap-12 py-16 md:grid-cols-[1.15fr_1fr] md:py-24">
-          <div className="grid aspect-[4/3] place-items-center rounded-stage bg-panel text-caption text-stone">
-            Device render
-          </div>
+          <Stage image={productImage(product)} priority sizes="(min-width: 768px) 680px, 100vw" className="aspect-[4/3]" />
           <div>
             <Label onDark>
               {getCategory(product.category).label} · {product.rooms.map((r) => roomById(r).name).join(", ")}
@@ -66,7 +65,7 @@ export default async function ProductPage({ params }: Params) {
           )}
           <ComingNext
             items={[
-              "Device render in the hero and variant chips",
+              "Variant chips",
               "\"What it does\": 3 feature cards",
               "\"In the room\": loft render with the live device card",
               "Specs table (labels in graphite, values in mono)",

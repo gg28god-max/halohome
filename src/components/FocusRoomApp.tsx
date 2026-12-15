@@ -8,7 +8,7 @@ import {
   DEFAULT_AUDIO_MIX,
   soundscapeEngine,
 } from "@/lib/soundscape";
-import { InteractivePropInfo, PropActionId } from "@/lib/interactions";
+import { DEVICE_FOCUS_PRESETS, InteractivePropInfo, PropActionId } from "@/lib/interactions";
 import {
   ClimateMode,
   computeTelemetry,
@@ -110,8 +110,19 @@ export default function FocusRoomApp() {
   // Hydrate saved state from localStorage
   useEffect(() => {
     const saved = loadPersistedState();
-    setActiveView(saved.room);
-    setLastRoom(saved.room);
+    // Deep links from the storefront: /loft?room=kitchen or /loft?device=soundbar
+    const params = new URLSearchParams(window.location.search);
+    const linkedRoom = params.get("room") as RoomId | null;
+    const startRoom: RoomId =
+      linkedRoom && ["studio", "kitchen", "mezzanine", "entry", "bathroom"].includes(linkedRoom)
+        ? linkedRoom
+        : saved.room;
+    setActiveView(startRoom);
+    setLastRoom(startRoom);
+    const linkedDevice = params.get("device");
+    if (linkedDevice && linkedDevice in DEVICE_FOCUS_PRESETS) {
+      setFocusedDevice(linkedDevice as PropActionId);
+    }
     setQuality(saved.quality);
     setIdleDrift(saved.idleDrift);
     setHome(saved.home);
