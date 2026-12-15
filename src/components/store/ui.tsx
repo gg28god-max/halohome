@@ -163,3 +163,17 @@ export function ComingNext({ items }: { items: string[] }) {
     </div>
   );
 }
+
+/** The loft's pulsing amber dot: "you can try this". */
+export function Beacon({ active = true }: { active?: boolean }) {
+  return (
+    <span aria-hidden className="relative block size-3.5">
+      {active && <span className="halo-beacon-ring absolute inset-0 rounded-full bg-amber/70" />}
+      <span
+        className={`halo-beacon-core absolute inset-0 rounded-full border-2 border-paper/90 ${
+          active ? "bg-amber shadow-[0_0_14px_3px_rgba(255,170,98,0.75)]" : "bg-amber/50"
+        }`}
+      />
+    </span>
+  );
+}
